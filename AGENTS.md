@@ -52,10 +52,18 @@ archive` are the Example app's. `make -C Example test` runs nothing: the
 Example has no tests of its own, so it prints that the package's run at the
 root with `make test`, and exits 0.
 
-These are the same two steps `.github/workflows/ci.yml` runs on every pull
-request (`Build and test`). If the simulator name is ambiguous because it is
-installed for more than one runtime, use `id=<udid>` from
-`xcrun simctl list devices available` instead of `name=`.
+If the simulator name is ambiguous because it is installed for more than one
+runtime, use `id=<udid>` from `xcrun simctl list devices available` instead of
+`name=`.
+
+**CI gates the merge.** `.github/workflows/ci.yml` runs one job, `Build and
+test`, on `macos-latest`, for every pull request into `main` or `dev`. It does
+not run on pushes or tags. The job downloads the Metal toolchain, and fails if
+it can't, then runs `make build`. It then creates an iPhone SE (3rd generation)
+simulator if the runner has none, and runs `make test`. It does not build the
+Example, so build that yourself: a broken one only shows up in `make deploy`.
+A green check doesn't show that all four tests ran, so look for 0 skipped in
+the log.
 
 **`swift build` and `swift test` do not work.** The package is iOS-only and
 needs UIKit, AVFoundation and a Metal device, so it has to go through
@@ -76,8 +84,7 @@ separate component, and without it the `.metal` sources do not compile. CI
 downloads it with `xcodebuild -downloadComponent MetalToolchain`; do the same
 locally if the build fails on the shaders.
 
-**There is no lint step.** No SwiftLint, no swift-format. The commands above
-are the whole gate.
+**There is no lint step.** No SwiftLint, no swift-format.
 
 ## Run the example app
 

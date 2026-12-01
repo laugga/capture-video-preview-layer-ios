@@ -1,35 +1,60 @@
+# The library's test gate.
+#
+# This gates the *package* — the root Makefile's `build` and `test`, on the
+# scheme SwiftPM generates for it. The Example app is not built here.
+#
+# Why macOS and not ubuntu, which would be cheaper: the package needs UIKit,
+# AVFoundation and Metal, so it does not build on Linux at all.
+
 name: CI
 
 on:
-  push:
-    branches: [ main, dev ]
   pull_request:
+    branches: [main, dev]
+
+# A new push supersedes the run in flight, so nothing waits for a result
+# nobody will read.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   test:
     name: Build and test
-    runs-on: macos-15
+    runs-on: macos-latest
+    timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      # The shaders are compiled at build time, and recent Xcode versions ship the
-      # Metal toolchain as a separate downloadable component
+      # Printed before the build so a first failure says which Xcode and which
+      # simulators the runner had, rather than only that xcodebuild exited 1.
+      - name: Environment
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | grep -E 'iPhone' || true
+
+      # The shaders are compiled at build time, and Xcode ships the Metal
+      # toolchain as a separate component. Without it nothing here can build,
+      # so a failed download fails the job.
       - name: Download the Metal toolchain
         run: xcodebuild -downloadComponent MetalToolchain
-        continue-on-error: true
 
-      # The rendering tests compare against reference images captured at a 2x scale,
-      # so they need a device with a 2x screen, such as the iPhone SE
-      - name: Test
-        run: |
-          xcodebuild test \
-            -scheme CaptureVideoPreviewLayer \
-            -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)'
+      - name: make build
+        run: make build
 
-      - name: Build the example
+      # `make test` picks an iPhone SE, because two of the four tests are
+      # skipped, not failed, unless the screen is 2x. With no runtime named,
+      # simctl uses the newest one that supports the device.
+      - name: Create the iPhone SE simulator if there is none
         run: |
-          xcodebuild build \
-            -project Example/CaptureVideoPreviewLayerExample.xcodeproj \
-            -scheme Example \
-            -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)'
+          if ! xcrun simctl list devices available | grep -F 'iPhone SE (3rd generation)'; then
+            xcrun simctl create "iPhone SE (3rd generation)" \
+              com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation
+          fi
+
+      - name: make test
+        run: make test

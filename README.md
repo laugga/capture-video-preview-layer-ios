@@ -17,10 +17,10 @@ This repository was called `VisualEffectCaptureVideoPreviewLayer`, and the packa
 
 ## Using with Swift Package Manager
 
-Add the package to the `dependencies` of your `Package.swift`:
+There is no Swift package release yet. The only release, `0.1.0`, is the old CocoaPod, which Swift Package Manager can't use. Until there is one, depend on the `dev` branch in the `dependencies` of your `Package.swift`:
 
 ```swift
-.package(url: "https://github.com/laugga/capture-video-preview-layer-ios.git", from: "0.2.0")
+.package(url: "https://github.com/laugga/capture-video-preview-layer-ios.git", branch: "dev")
 ```
 
 and to the target that uses it:
@@ -34,7 +34,7 @@ and to the target that uses it:
 )
 ```
 
-In Xcode, use *File > Add Package Dependencies…* and paste the same URL.
+In Xcode, use *File > Add Package Dependencies…*, paste the same URL and choose the `dev` branch.
 
 LMCaptureVideoPreviewLayer's interface is very similar to AVCaptureVideoPreviewLayer. Here's an example:
 
