@@ -102,9 +102,23 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
     private var tailIndex = 0
     private var sampleBuffers = [CMSampleBuffer?](repeating: nil, count: sampleBuffersSize)
 
-    // Hijacked AVCaptureVideoDataOutput
-    private weak var hijackedSampleBufferDelegate: AVCaptureVideoDataOutputSampleBufferDelegate?
-    private var hijackedSampleBufferDelegateQueue: DispatchQueue?
+    // Hijacked AVCaptureVideoDataOutput, and the delegate its frames are forwarded to.
+    // Another pipeline's deinit can change where they go, so that is behind the lock.
+    private var hijackedVideoDataOutput: AVCaptureVideoDataOutput?
+    private var storedHijackedSampleBufferDelegate = HijackedSampleBufferDelegate()
+
+    private var hijackedSampleBufferDelegate: HijackedSampleBufferDelegate {
+        get {
+            lock.lock()
+            defer { lock.unlock() }
+            return storedHijackedSampleBufferDelegate
+        }
+        set {
+            lock.lock()
+            defer { lock.unlock() }
+            storedHijackedSampleBufferDelegate = newValue
+        }
+    }
 
     public override init() {
         super.init()
@@ -112,6 +126,7 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
+        handBackHijackedVideoDataOutput()
     }
 
     // MARK: - AVCaptureSession
@@ -164,12 +179,50 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
         }
 
         // Copy a reference of current delegate and queue
-        hijackedSampleBufferDelegate = currentVideoDataOutput.sampleBufferDelegate
-        hijackedSampleBufferDelegateQueue = currentVideoDataOutput.sampleBufferCallbackQueue
+        let currentDelegate = currentVideoDataOutput.sampleBufferDelegate
+        hijackedSampleBufferDelegate = HijackedSampleBufferDelegate(delegate: currentDelegate,
+                                                                    identifier: currentDelegate.map { ObjectIdentifier($0) },
+                                                                    queue: currentVideoDataOutput.sampleBufferCallbackQueue)
 
         configure(currentVideoDataOutput)
 
         videoDataOutput = currentVideoDataOutput
+        hijackedVideoDataOutput = currentVideoDataOutput
+    }
+
+    /// Gives a hijacked output back to the delegate and queue it was taken from, so that
+    /// the app, or an earlier preview layer, still receives frames once this pipeline is
+    /// gone. Only called from deinit, where the output's weak reference to this pipeline
+    /// already reads nil.
+    private func handBackHijackedVideoDataOutput() {
+
+        guard let hijackedVideoDataOutput else {
+            return
+        }
+
+        let takenFrom = hijackedSampleBufferDelegate
+
+        guard let currentDelegate = hijackedVideoDataOutput.sampleBufferDelegate else {
+            hijackedVideoDataOutput.setSampleBufferDelegate(takenFrom.delegate,
+                                                            queue: takenFrom.delegate == nil ? nil : takenFrom.queue)
+            return
+        }
+
+        // A pipeline that took the output over after this one keeps it. Each forwards to
+        // the delegate it took the output from, so the one that forwards here forwards
+        // on to where this one did instead. Anything else that took it over is left alone.
+        let identifier = ObjectIdentifier(self)
+        var visited = Set<ObjectIdentifier>()
+        var pipeline = currentDelegate as? LMCaptureVideoPreviewLayerInternal
+
+        while let laterPipeline = pipeline, visited.insert(ObjectIdentifier(laterPipeline)).inserted {
+            let forwardsTo = laterPipeline.hijackedSampleBufferDelegate
+            if forwardsTo.identifier == identifier {
+                laterPipeline.hijackedSampleBufferDelegate = takenFrom
+                return
+            }
+            pipeline = forwardsTo.delegate as? LMCaptureVideoPreviewLayerInternal
+        }
     }
 
     // MARK: - AVCaptureSession notifications
@@ -258,14 +311,29 @@ extension LMCaptureVideoPreviewLayerInternal: AVCaptureVideoDataOutputSampleBuff
         add(sampleBuffer)
 
         // Was the AVCaptureVideoDataOutput hijacked?
-        guard let hijackedSampleBufferDelegate,
-              let hijackedSampleBufferDelegateQueue else {
+        let hijacked = hijackedSampleBufferDelegate
+        guard let delegate = hijacked.delegate,
+              let queue = hijacked.queue else {
             return
         }
 
-        hijackedSampleBufferDelegateQueue.async {
+        queue.async {
             // Forward the delegate method to the hijacked sample buffer delegate
-            hijackedSampleBufferDelegate.captureOutput?(output, didOutput: sampleBuffer, from: connection)
+            delegate.captureOutput?(output, didOutput: sampleBuffer, from: connection)
         }
     }
+}
+
+// MARK: - HijackedSampleBufferDelegate
+
+/// The delegate and queue a hijacked output had, which its frames are forwarded to.
+private struct HijackedSampleBufferDelegate {
+
+    weak var delegate: AVCaptureVideoDataOutputSampleBufferDelegate?
+
+    /// Which object the delegate was, still known while that object is being
+    /// deallocated and `delegate` already reads nil
+    var identifier: ObjectIdentifier?
+
+    var queue: DispatchQueue?
 }
