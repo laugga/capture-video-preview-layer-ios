@@ -81,7 +81,7 @@ Open `Example/CaptureVideoPreviewLayerExample.xcodeproj` and run the `Example` s
 | `Example` | The example application |
 | `Docs/matlab` | The script that generates the gaussian kernel tables |
 
-The test that compares the blur against reference images captured at a 2x scale is skipped unless it runs on a device with a 2x screen, such as the iPhone SE:
+The rendering tests compare against reference images captured at a 2x scale, so they are skipped unless they run on a device with a 2x screen, such as the iPhone SE:
 
 ```bash
 xcodebuild test -scheme CaptureVideoPreviewLayer -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)'
