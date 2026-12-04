@@ -46,9 +46,9 @@ jobs:
       - name: make build
         run: make build
 
-      # `make test` picks an iPhone SE, because two of the four tests are
-      # skipped, not failed, unless the screen is 2x. With no runtime named,
-      # simctl uses the newest one that supports the device.
+      # `make test` picks an iPhone SE, because a test needs a 2x screen
+      # (AGENTS.md → Use a 2x simulator). With no runtime named, simctl uses
+      # the newest one that supports the device.
       - name: Create the iPhone SE simulator if there is none
         run: |
           if ! xcrun simctl list devices available | grep -F 'iPhone SE (3rd generation)'; then

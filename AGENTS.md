@@ -13,7 +13,8 @@ It does not sit in the capture session the way Apple's layer does. It adds an
 `AVCaptureVideoDataOutput` to the session you hand it, and renders each frame
 from `captureOutput(_:didOutput:from:)`. If the session already has an
 `AVCaptureVideoDataOutput`, it hijacks that one and forwards the delegate
-callback on to you.
+callback on to you. Once the layer is released or given another session, it
+removes the output it added, or gives the hijacked one back to your delegate.
 
 **Swift, Metal and Swift Package Manager.** The library, the tests and the
 example are Swift. The only non-Swift sources are the `.metal` shaders and the
@@ -35,7 +36,7 @@ It is, in the author's own words in the README, an R&D project.
 Run from the repository root:
 
 ```bash
-# Build and run the 4 tests
+# Build and run the tests
 xcodebuild test -scheme CaptureVideoPreviewLayer \
   -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)'
 
@@ -62,22 +63,23 @@ not run on pushes or tags. The job downloads the Metal toolchain, and fails if
 it can't, then runs `make build`. It then creates an iPhone SE (3rd generation)
 simulator if the runner has none, and runs `make test`. It does not build the
 Example, so build that yourself: a broken one only shows up in `make deploy`.
-A green check doesn't show that all four tests ran, so look for 0 skipped in
-the log.
+A green check doesn't show that every test ran, so look for 0 skipped in the
+log.
 
 **`swift build` and `swift test` do not work.** The package is iOS-only and
 needs UIKit, AVFoundation and a Metal device, so it has to go through
 `xcodebuild` with an iOS Simulator destination.
 
-**Use a 2x simulator, such as the iPhone SE.** Two of the four tests compare
-the rendered blur against reference PNGs captured at a 2x scale, and they
-`XCTSkipUnless(UIScreen.main.nativeScale == 2)`. On an iPhone 15 or 17 (3x)
-they are *skipped*, not failed, so a green run there tests almost nothing. All
-four pass on an iPhone SE. If `make test` prints `Testing on: platform=iOS
-Simulator,id=` and fails, the machine has no iPhone SE simulator: create one
-with `xcrun simctl create "iPhone SE (3rd generation)"
+**Use a 2x simulator, such as the iPhone SE.** One test compares the rendered
+blur against reference PNGs captured at a 2x scale, and it
+`XCTSkipUnless(UIScreen.main.nativeScale == 2)`. On an iPhone 15 or 17 (3x) it
+is *skipped*, not failed, so a green run there never checks the blur against
+them. Every test passes on an iPhone SE. If `make test` prints `Testing on:
+platform=iOS Simulator,id=` and fails, the machine has no iPhone SE simulator:
+create one with `xcrun simctl create "iPhone SE (3rd generation)"
 com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation`, or pass a 2x
-iPad's udid as `TEST_DEVICE` — all four pass on an iPad (A16) too.
+iPad's udid as `TEST_DEVICE` — the reference-image test passes on an iPad (A16)
+too.
 
 **The Metal toolchain can be missing.** Recent Xcode versions ship it as a
 separate component, and without it the `.metal` sources do not compile. CI
@@ -131,10 +133,6 @@ shared `Example` scheme.
   button to pause the session. Add a scenario by writing its view controller
   and listing it in `Catalog/Catalog.swift`; do not add a section with nothing
   in it.
-
-Each visit to a scenario creates a new preview layer, and the `CADisplayLink`
-gotcha below means none of them is freed, so opening a scenario repeatedly in
-one run leaks.
 
 The Simulator has no camera. Under `#if targetEnvironment(simulator)` the
 example swaps in `MockCaptureVideoPreviewLayerInternal`, which feeds the layer a
@@ -203,7 +201,7 @@ make deploy   # delegates to $(MAKE) -C Example deploy
 | `Sources/CaptureVideoPreviewLayer/` | The library. `LMCaptureVideoPreviewLayer.swift` is the layer and the render pipeline; `…Internal.swift` owns the capture session and the sample buffer; `…Utilities.swift` has `TextureInstance`, metallib loading and pipeline state creation; `…Shaders.swift` holds the shader function names; `…GaussianFilterKernel.swift` the kernel tables. |
 | `Sources/CaptureVideoPreviewLayer/LMCaptureVideoPreviewLayerShaders.metal` | The shaders, compiled at build time into the target's default metallib. |
 | `Sources/CaptureVideoPreviewLayerShaderTypes/` | A C target whose only job is `include/LMCaptureVideoPreviewLayerStructures.h`: the buffer indices, `VertexData_t` and `FilterUniforms_t`, read by both Swift and the `.metal` file. The `.c` file is empty on purpose — SwiftPM will not build a target without a compilation unit. |
-| `Tests/CaptureVideoPreviewLayerTests/` | The 4 tests, the `UIImage` comparison helper, a mock pipeline and `Samples.xcassets` with the source and reference images. |
+| `Tests/CaptureVideoPreviewLayerTests/` | The tests, the `UIImage` comparison helper, a mock pipeline and `Samples.xcassets` with the source and reference images. |
 | `Example/CaptureVideoPreviewLayerExample.xcodeproj`, `Example/CaptureVideoPreviewLayerExample/` | The example app, with its shared `Example` scheme, and its `App/`, `Catalog/`, `Scenarios/` and `Resources/`. `Example/Makefile` owns its `build`, `test`, `archive` and `deploy`; `Example/Scripts/Version/` is vendored unchanged from `ops`'s `share/version/`; `Example/Support/ExportOptions.plist` configures the archive export. |
 | `Docs/` | `features.md`, `figures/` (the README's GIF) and `matlab/` — the MATLAB script that generates the filter kernels, plus its plots. |
 | `CHANGELOG.md` | Human-written; the Metal, Swift and SPM changes sit under `Unreleased`. |
@@ -280,10 +278,6 @@ its task are the same in every Laugga Practice repository and are documented in
   example has its own, similar stand-in in
   `MockCaptureVideoPreviewLayerInternal.swift`; update both.
 
-- **The `CADisplayLink` retains its target**, so a layer never deallocates and
-  its textures leak if preview layers are created repeatedly. Known, not yet
-  fixed.
-
 - **`Docs/matlab/LMCaptureVideoPreviewLayer` is a Photoshop file with no
   extension**, sitting next to the `.m` script of the same name. Not a
   directory, not MATLAB. Leave it alone.
@@ -292,7 +286,7 @@ its task are the same in every Laugga Practice repository and are documented in
 
 Before opening a pull request, confirm:
 
-- [ ] `xcodebuild test -scheme CaptureVideoPreviewLayer -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)'` runs 4 tests with 0 failures and 0 skipped
+- [ ] `xcodebuild test -scheme CaptureVideoPreviewLayer -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)'` runs every test with 0 failures and 0 skipped
 - [ ] The example builds with the command above, or `make -C Example build`
 - [ ] If a structure shared with the shaders changed, it changed in `LMCaptureVideoPreviewLayerStructures.h`, not in a Swift copy
 - [ ] `CHANGELOG.md` has an `Unreleased` line if a user of the package would notice the change
