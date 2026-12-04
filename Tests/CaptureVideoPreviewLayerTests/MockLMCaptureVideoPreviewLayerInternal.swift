@@ -35,6 +35,10 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
 
     var sampleBufferImage: UIImage?
 
+    /// Called each time the preview layer reads the sample buffer, which is how a test
+    /// sees the layer draw a frame
+    var sampleBufferWasRead: (() -> Void)?
+
     private var pixelBuffer: CVPixelBuffer?
     private var storedSampleBuffer: CMSampleBuffer?
 
@@ -44,6 +48,8 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
     }
 
     override var sampleBuffer: CMSampleBuffer? {
+
+        sampleBufferWasRead?()
 
         // The same buffer is handed out on every call, the preview layer does not take
         // ownership of it

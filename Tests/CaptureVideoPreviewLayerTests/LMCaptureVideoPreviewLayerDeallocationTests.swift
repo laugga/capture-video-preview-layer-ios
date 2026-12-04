@@ -30,13 +30,19 @@ final class LMCaptureVideoPreviewLayerDeallocationTests: XCTestCase {
             // Drawing with a blur creates the offscreen textures
             layer.bounds = CGRect(x: 0, y: 0, width: 375, height: 667)
             layer.layoutIfNeeded()
-            layer.drawPixelBuffer()
             layer.blur = 1.0
+            layer.drawPixelBuffer()
 
             // The layer unpauses its display link, creating it, 0.2 s after the
-            // session starts running
+            // session starts running. With no session, from here on only a tick of the
+            // display link reads the sample buffer.
             mockInternal.simulateCaptureSessionDidStartRunningNotification()
-            _ = XCTWaiter.wait(for: [XCTestExpectation(description: "The display link is running")], timeout: 0.5)
+
+            let displayLinkTicked = XCTestExpectation(description: "The display link ticked")
+            displayLinkTicked.assertForOverFulfill = false
+            mockInternal.sampleBufferWasRead = { displayLinkTicked.fulfill() }
+            wait(for: [displayLinkTicked], timeout: 2.0)
+            mockInternal.sampleBufferWasRead = nil
 
             releasedLayer = layer
         }

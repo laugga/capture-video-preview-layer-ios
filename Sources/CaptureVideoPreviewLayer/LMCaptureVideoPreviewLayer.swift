@@ -407,8 +407,8 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
             return storedDisplayLink
         }
 
-        let target = DisplayLinkTarget(layer: self)
-        let newDisplayLink = CADisplayLink(target: target, selector: #selector(DisplayLinkTarget.displayLinkDidFire))
+        let proxy = DisplayLinkProxy(layer: self)
+        let newDisplayLink = CADisplayLink(target: proxy, selector: #selector(DisplayLinkProxy.displayLinkDidFire))
         newDisplayLink.add(to: .current, forMode: .common)
         newDisplayLink.isPaused = true
         storedDisplayLink = newDisplayLink
@@ -1136,12 +1136,12 @@ extension LMCaptureVideoPreviewLayer: LMCaptureVideoPreviewLayerInternalDelegate
     }
 }
 
-// MARK: - DisplayLinkTarget
+// MARK: - DisplayLinkProxy
 
 /// The target of the layer's `CADisplayLink`. A display link retains its target, and
 /// the run loop retains the display link, so a layer that was its own target would
 /// never be deallocated, and its textures would leak with it.
-private final class DisplayLinkTarget: NSObject {
+private final class DisplayLinkProxy: NSObject {
 
     private weak var layer: LMCaptureVideoPreviewLayer?
 
