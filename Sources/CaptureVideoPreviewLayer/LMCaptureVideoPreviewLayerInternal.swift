@@ -105,7 +105,7 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
     // Hijacked AVCaptureVideoDataOutput, and the delegate its frames are forwarded to.
     // Another pipeline's deinit can change where they go, so that is behind the lock.
     private var hijackedVideoDataOutput: AVCaptureVideoDataOutput?
-    private var storedHijackedSampleBufferDelegate = HijackedSampleBufferDelegate()
+    private var storedHijackedSampleBufferDelegate = HijackedSampleBufferDelegate.nothing
 
     private var hijackedSampleBufferDelegate: HijackedSampleBufferDelegate {
         get {
@@ -137,6 +137,10 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
             // Stop observing the old session
             NotificationCenter.default.removeObserver(self, name: nil, object: oldSession)
         }
+
+        // Whichever session comes next, even the same one again, hijacks an output as
+        // it was before this pipeline took it
+        handBackHijackedVideoDataOutput()
 
         guard let session else {
             return
@@ -179,7 +183,7 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
         }
 
         // Copy a reference of current delegate and queue
-        let currentDelegate = currentVideoDataOutput.sampleBufferDelegate
+        let currentDelegate = sampleBufferDelegate(of: currentVideoDataOutput)
         hijackedSampleBufferDelegate = HijackedSampleBufferDelegate(delegate: currentDelegate,
                                                                     identifier: currentDelegate.map { ObjectIdentifier($0) },
                                                                     queue: currentVideoDataOutput.sampleBufferCallbackQueue)
@@ -191,9 +195,8 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
     }
 
     /// Gives a hijacked output back to the delegate and queue it was taken from, so that
-    /// the app, or an earlier preview layer, still receives frames once this pipeline is
-    /// gone. Only called from deinit, where the output's weak reference to this pipeline
-    /// already reads nil.
+    /// the app, or an earlier preview layer, still receives frames once this pipeline
+    /// leaves its session or is gone.
     private func handBackHijackedVideoDataOutput() {
 
         guard let hijackedVideoDataOutput else {
@@ -201,10 +204,21 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
         }
 
         let takenFrom = hijackedSampleBufferDelegate
+        self.hijackedVideoDataOutput = nil
+        hijackedSampleBufferDelegate = HijackedSampleBufferDelegate.nothing
+        videoDataOutput = nil
 
-        guard let currentDelegate = hijackedVideoDataOutput.sampleBufferDelegate else {
-            hijackedVideoDataOutput.setSampleBufferDelegate(takenFrom.delegate,
-                                                            queue: takenFrom.delegate == nil ? nil : takenFrom.queue)
+        let currentDelegate = sampleBufferDelegate(of: hijackedVideoDataOutput)
+
+        // While this pipeline is being deallocated, the output's weak reference to it
+        // already reads nil, but the output still calls back on this pipeline's queue.
+        // A nil delegate on any other queue is one the app set, and stays.
+        let isThisPipelines = currentDelegate === self
+            || (currentDelegate == nil
+                && hijackedVideoDataOutput.sampleBufferCallbackQueue === videoDataOutputSampleBufferDelegateQueue)
+
+        if isThisPipelines {
+            hijackedVideoDataOutput.setSampleBufferDelegate(takenFrom.delegate, queue: takenFrom.queue)
             return
         }
 
@@ -212,10 +226,9 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
         // the delegate it took the output from, so the one that forwards here forwards
         // on to where this one did instead. Anything else that took it over is left alone.
         let identifier = ObjectIdentifier(self)
-        var visited = Set<ObjectIdentifier>()
         var pipeline = currentDelegate as? LMCaptureVideoPreviewLayerInternal
 
-        while let laterPipeline = pipeline, visited.insert(ObjectIdentifier(laterPipeline)).inserted {
+        while let laterPipeline = pipeline {
             let forwardsTo = laterPipeline.hijackedSampleBufferDelegate
             if forwardsTo.identifier == identifier {
                 laterPipeline.hijackedSampleBufferDelegate = takenFrom
@@ -223,6 +236,12 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
             }
             pipeline = forwardsTo.delegate as? LMCaptureVideoPreviewLayerInternal
         }
+    }
+
+    /// The output's getter returns its delegate autoreleased, which would keep a
+    /// pipeline that is its delegate alive until the caller's pool drains
+    private func sampleBufferDelegate(of output: AVCaptureVideoDataOutput) -> AVCaptureVideoDataOutputSampleBufferDelegate? {
+        autoreleasepool { output.sampleBufferDelegate }
     }
 
     // MARK: - AVCaptureSession notifications
@@ -333,7 +352,10 @@ private struct HijackedSampleBufferDelegate {
 
     /// Which object the delegate was, still known while that object is being
     /// deallocated and `delegate` already reads nil
-    var identifier: ObjectIdentifier?
+    let identifier: ObjectIdentifier?
 
-    var queue: DispatchQueue?
+    let queue: DispatchQueue?
+
+    /// What a pipeline that hijacked no output forwards to
+    static let nothing = HijackedSampleBufferDelegate(delegate: nil, identifier: nil, queue: nil)
 }

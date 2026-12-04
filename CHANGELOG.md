@@ -9,7 +9,7 @@
 * Only the implemented part of the AVCaptureVideoPreviewLayer interface is exposed
 * The layer reacts to its session starting and stopping on the main queue, whichever thread started or stopped it
 * A preview layer that is removed and released is deallocated, with its Metal textures; its `CADisplayLink` no longer keeps it alive
-* A released preview layer hands a hijacked `AVCaptureVideoDataOutput` back to the delegate and queue it took it from, or to the preview layer that hijacked it after
+* A preview layer that is released, or given another session, hands a hijacked `AVCaptureVideoDataOutput` back to the delegate and queue it took it from
 
 ## 0.1.0
 

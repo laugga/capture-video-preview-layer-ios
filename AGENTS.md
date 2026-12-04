@@ -14,7 +14,7 @@ It does not sit in the capture session the way Apple's layer does. It adds an
 from `captureOutput(_:didOutput:from:)`. If the session already has an
 `AVCaptureVideoDataOutput`, it hijacks that one and forwards the delegate
 callback on to you, and gives it back to your delegate once the layer is
-released.
+released or given another session.
 
 **Swift, Metal and Swift Package Manager.** The library, the tests and the
 example are Swift. The only non-Swift sources are the `.metal` shaders and the
