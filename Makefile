@@ -22,10 +22,10 @@ help: ## List the targets
 build: ## Build the library for iOS Simulator
 	xcodebuild build -scheme $(SCHEME) -destination '$(BUILD_DEST)'
 
-# Defaults to the iPhone SE, not the newest available simulator: two of the
-# five tests compare against reference images captured at a 2x scale and are
+# Defaults to the iPhone SE, not the newest available simulator: one of the
+# five tests compares against reference images captured at a 2x scale and is
 # *skipped*, not failed, on a 3x device (iPhone 15/16/17) — a green run there
-# tests almost nothing. Selected by id, not name=: an unqualified name= picks
+# never checks the blur against them. Selected by id, not name=: an unqualified name= picks
 # OS=latest, and the SE isn't offered on every runtime, so name= alone can
 # fail to resolve. Override with TEST_DEVICE (a udid) for a different 2x device.
 test: ## Run the package's unit tests on a 2x iPhone simulator (TEST_DEVICE= picks a udid)

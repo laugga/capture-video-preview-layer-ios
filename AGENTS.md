@@ -69,11 +69,11 @@ the log.
 needs UIKit, AVFoundation and a Metal device, so it has to go through
 `xcodebuild` with an iOS Simulator destination.
 
-**Use a 2x simulator, such as the iPhone SE.** Two of the five tests compare
-the rendered blur against reference PNGs captured at a 2x scale, and they
+**Use a 2x simulator, such as the iPhone SE.** One of the five tests compares
+the rendered blur against reference PNGs captured at a 2x scale, and it
 `XCTSkipUnless(UIScreen.main.nativeScale == 2)`. On an iPhone 15 or 17 (3x)
-they are *skipped*, not failed, so a green run there tests almost nothing. All
-five pass on an iPhone SE. If `make test` prints `Testing on: platform=iOS
+it is *skipped*, not failed, so a green run there never checks the blur against
+them. All five pass on an iPhone SE. If `make test` prints `Testing on: platform=iOS
 Simulator,id=` and fails, the machine has no iPhone SE simulator: create one
 with `xcrun simctl create "iPhone SE (3rd generation)"
 com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation`, or pass a 2x
