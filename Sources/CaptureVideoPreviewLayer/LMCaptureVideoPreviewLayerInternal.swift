@@ -102,21 +102,20 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
     private var tailIndex = 0
     private var sampleBuffers = [CMSampleBuffer?](repeating: nil, count: sampleBuffersSize)
 
-    // Hijacked AVCaptureVideoDataOutput, and the delegate its frames are forwarded to.
-    // Another pipeline's deinit can change where they go, so that is behind the lock.
-    private var hijackedVideoDataOutput: AVCaptureVideoDataOutput?
-    private var storedHijackedSampleBufferDelegate = HijackedSampleBufferDelegate.nothing
+    // Where videoDataOutput came from, and so where its frames are forwarded to.
+    // Another pipeline giving up the output can change it, so it is behind the lock.
+    private var storedVideoDataOutputOrigin = VideoDataOutputOrigin.noOutput
 
-    private var hijackedSampleBufferDelegate: HijackedSampleBufferDelegate {
+    private var videoDataOutputOrigin: VideoDataOutputOrigin {
         get {
             lock.lock()
             defer { lock.unlock() }
-            return storedHijackedSampleBufferDelegate
+            return storedVideoDataOutputOrigin
         }
         set {
             lock.lock()
             defer { lock.unlock() }
-            storedHijackedSampleBufferDelegate = newValue
+            storedVideoDataOutputOrigin = newValue
         }
     }
 
@@ -126,7 +125,7 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
 
     deinit {
         NotificationCenter.default.removeObserver(self)
-        handBackHijackedVideoDataOutput()
+        giveUpVideoDataOutput(of: session)
     }
 
     // MARK: - AVCaptureSession
@@ -138,24 +137,24 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
             NotificationCenter.default.removeObserver(self, name: nil, object: oldSession)
         }
 
-        // Whichever session comes next, even the same one again, hijacks an output as
-        // it was before this pipeline took it
-        handBackHijackedVideoDataOutput()
+        // Leave the old session's output as it was before this pipeline took it, so
+        // whichever session comes next, even the same one again, finds it that way
+        giveUpVideoDataOutput(of: oldSession)
 
         guard let session else {
             return
         }
 
         // Set the session's AVCaptureVideoDataOutput
-        let videoDataOutput = makeVideoDataOutput()
+        let videoDataOutput = AVCaptureVideoDataOutput()
 
         if session.canAddOutput(videoDataOutput) {
             log.debug("Added AVCaptureVideoDataOutput to AVCaptureSession")
             session.addOutput(videoDataOutput)
             configure(videoDataOutput)
             self.videoDataOutput = videoDataOutput
+            videoDataOutputOrigin = .added
         } else {
-            // TODO improve this. After setSession the hijackedSession will prevent canAddOutput...
             log.debug("Can NOT add AVCaptureVideoDataOutput to AVCaptureSession")
             hijackSessionVideoDataOutput()
         }
@@ -184,57 +183,67 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
 
         // Copy a reference of current delegate and queue
         let currentDelegate = sampleBufferDelegate(of: currentVideoDataOutput)
-        hijackedSampleBufferDelegate = HijackedSampleBufferDelegate(delegate: currentDelegate,
-                                                                    identifier: currentDelegate.map { ObjectIdentifier($0) },
-                                                                    queue: currentVideoDataOutput.sampleBufferCallbackQueue)
+        videoDataOutputOrigin = VideoDataOutputOrigin(delegate: currentDelegate,
+                                                      identifier: currentDelegate.map { ObjectIdentifier($0) },
+                                                      queue: currentVideoDataOutput.sampleBufferCallbackQueue,
+                                                      wasAdded: false)
 
         configure(currentVideoDataOutput)
 
         videoDataOutput = currentVideoDataOutput
-        hijackedVideoDataOutput = currentVideoDataOutput
     }
 
-    /// Gives a hijacked output back to the delegate and queue it was taken from, so that
-    /// the app, or an earlier preview layer, still receives frames once this pipeline
-    /// leaves its session or is gone.
-    private func handBackHijackedVideoDataOutput() {
+    /// Leaves the output this pipeline added or hijacked as it was before, so that the
+    /// app, or an earlier preview layer, still receives frames once this pipeline leaves
+    /// the session or is gone: a hijacked output goes back to the delegate and queue it
+    /// was taken from, and an added one is removed from the session.
+    private func giveUpVideoDataOutput(of session: AVCaptureSession?) {
 
-        guard let hijackedVideoDataOutput else {
+        guard let videoDataOutput else {
             return
         }
 
-        let takenFrom = hijackedSampleBufferDelegate
-        self.hijackedVideoDataOutput = nil
-        hijackedSampleBufferDelegate = HijackedSampleBufferDelegate.nothing
-        videoDataOutput = nil
+        let origin = videoDataOutputOrigin
+        self.videoDataOutput = nil
+        videoDataOutputOrigin = .noOutput
 
-        let currentDelegate = sampleBufferDelegate(of: hijackedVideoDataOutput)
+        let currentDelegate = sampleBufferDelegate(of: videoDataOutput)
 
         // While this pipeline is being deallocated, the output's weak reference to it
         // already reads nil, but the output still calls back on this pipeline's queue.
         // A nil delegate on any other queue is one the app set, and stays.
         let isThisPipelines = currentDelegate === self
             || (currentDelegate == nil
-                && hijackedVideoDataOutput.sampleBufferCallbackQueue === videoDataOutputSampleBufferDelegateQueue)
+                && videoDataOutput.sampleBufferCallbackQueue === videoDataOutputSampleBufferDelegateQueue)
 
         if isThisPipelines {
-            hijackedVideoDataOutput.setSampleBufferDelegate(takenFrom.delegate, queue: takenFrom.queue)
+            if origin.wasAdded {
+                videoDataOutput.setSampleBufferDelegate(nil, queue: nil)
+                // Unless the app removed it already
+                if let session, session.outputs.contains(videoDataOutput) {
+                    session.removeOutput(videoDataOutput)
+                }
+            } else {
+                videoDataOutput.setSampleBufferDelegate(origin.delegate, queue: origin.queue)
+            }
             return
         }
 
         // A pipeline that took the output over after this one keeps it. Each forwards to
-        // the delegate it took the output from, so the one that forwards here forwards
-        // on to where this one did instead. Anything else that took it over is left alone.
+        // the delegate it took the output from, so the one that forwards here takes on
+        // this one's origin instead: it forwards on to where this one did, or, for an
+        // output this one added, to nothing, and removes it when it goes in turn.
+        // Anything else that took the output over is left alone.
         let identifier = ObjectIdentifier(self)
         var pipeline = currentDelegate as? LMCaptureVideoPreviewLayerInternal
 
         while let laterPipeline = pipeline {
-            let forwardsTo = laterPipeline.hijackedSampleBufferDelegate
-            if forwardsTo.identifier == identifier {
-                laterPipeline.hijackedSampleBufferDelegate = takenFrom
+            let laterOrigin = laterPipeline.videoDataOutputOrigin
+            if laterOrigin.identifier == identifier {
+                laterPipeline.videoDataOutputOrigin = origin
                 return
             }
-            pipeline = forwardsTo.delegate as? LMCaptureVideoPreviewLayerInternal
+            pipeline = laterOrigin.delegate as? LMCaptureVideoPreviewLayerInternal
         }
     }
 
@@ -269,10 +278,6 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
     }
 
     // MARK: - AVCaptureVideoDataOutput
-
-    private func makeVideoDataOutput() -> AVCaptureVideoDataOutput {
-        videoDataOutput ?? AVCaptureVideoDataOutput()
-    }
 
     private func configure(_ videoDataOutput: AVCaptureVideoDataOutput) {
 
@@ -330,9 +335,9 @@ extension LMCaptureVideoPreviewLayerInternal: AVCaptureVideoDataOutputSampleBuff
         add(sampleBuffer)
 
         // Was the AVCaptureVideoDataOutput hijacked?
-        let hijacked = hijackedSampleBufferDelegate
-        guard let delegate = hijacked.delegate,
-              let queue = hijacked.queue else {
+        let origin = videoDataOutputOrigin
+        guard let delegate = origin.delegate,
+              let queue = origin.queue else {
             return
         }
 
@@ -343,10 +348,11 @@ extension LMCaptureVideoPreviewLayerInternal: AVCaptureVideoDataOutputSampleBuff
     }
 }
 
-// MARK: - HijackedSampleBufferDelegate
+// MARK: - VideoDataOutputOrigin
 
-/// The delegate and queue a hijacked output had, which its frames are forwarded to.
-private struct HijackedSampleBufferDelegate {
+/// Where a pipeline's output came from: the delegate and queue a hijacked output had,
+/// which its frames are forwarded to, or a session the pipeline added it to.
+private struct VideoDataOutputOrigin {
 
     weak var delegate: AVCaptureVideoDataOutputSampleBufferDelegate?
 
@@ -356,6 +362,13 @@ private struct HijackedSampleBufferDelegate {
 
     let queue: DispatchQueue?
 
-    /// What a pipeline that hijacked no output forwards to
-    static let nothing = HijackedSampleBufferDelegate(delegate: nil, identifier: nil, queue: nil)
+    /// A pipeline added the output to the session, so the last pipeline to give it up
+    /// removes it
+    let wasAdded: Bool
+
+    /// A pipeline with no output
+    static let noOutput = VideoDataOutputOrigin(delegate: nil, identifier: nil, queue: nil, wasAdded: false)
+
+    /// An output the pipeline added to the session
+    static let added = VideoDataOutputOrigin(delegate: nil, identifier: nil, queue: nil, wasAdded: true)
 }

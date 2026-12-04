@@ -21,6 +21,14 @@ final class LMCaptureVideoPreviewLayerHijackTests: XCTestCase {
         override func canAddOutput(_ output: AVCaptureOutput) -> Bool { false }
     }
 
+    /// Stands in for a camera session, which takes one video data output and refuses a
+    /// second, so a second preview layer hijacks the first one's
+    private final class SessionRefusingASecondVideoDataOutput: AVCaptureSession {
+        override func canAddOutput(_ output: AVCaptureOutput) -> Bool {
+            !outputs.contains { $0 is AVCaptureVideoDataOutput } && super.canAddOutput(output)
+        }
+    }
+
     private final class AppSampleBufferDelegate: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {}
 
     private var session: SessionWithVideoDataOutput!
@@ -47,6 +55,8 @@ final class LMCaptureVideoPreviewLayerHijackTests: XCTestCase {
 
         super.tearDown()
     }
+
+    // MARK: - A session holding the app's video data output
 
     func testReleasedLayerHandsTheOutputBackToTheApp() {
 
@@ -200,8 +210,94 @@ final class LMCaptureVideoPreviewLayerHijackTests: XCTestCase {
         XCTAssertTrue(output.sampleBufferCallbackQueue === appQueue)
     }
 
-    private func makeLayer() -> LMCaptureVideoPreviewLayer {
-        autoreleasepool { LMCaptureVideoPreviewLayer(session: session) }
+    // MARK: - A session with no video data output of the app's
+
+    func testReleasedLayerRemovesTheOutputItAdded() {
+
+        let session = AVCaptureSession()
+        var layer: LMCaptureVideoPreviewLayer? = makeLayer(session: session)
+        XCTAssertEqual(session.outputs.count, 1, "The layer adds an output")
+
+        release(&layer)
+
+        XCTAssertEqual(session.outputs.count, 0)
+    }
+
+    func testLayerGivenItsSessionAgainKeepsOneOutputOfItsOwn() {
+
+        let session = AVCaptureSession()
+        var layer: LMCaptureVideoPreviewLayer? = makeLayer(session: session)
+
+        layer?.session = session
+        XCTAssertEqual(session.outputs.count, 1)
+        assertDelegate(of: session.outputs.first as? AVCaptureVideoDataOutput, is: layer?.internal)
+
+        layer?.session = nil
+        XCTAssertEqual(session.outputs.count, 0)
+
+        layer?.session = session
+        XCTAssertEqual(session.outputs.count, 1)
+        assertDelegate(of: session.outputs.first as? AVCaptureVideoDataOutput, is: layer?.internal)
+
+        release(&layer)
+
+        XCTAssertEqual(session.outputs.count, 0)
+    }
+
+    func testLayerMovedToAnotherSessionRemovesTheOutputItAddedToTheFirst() {
+
+        let firstSession = AVCaptureSession()
+        let secondSession = AVCaptureSession()
+        var layer: LMCaptureVideoPreviewLayer? = makeLayer(session: firstSession)
+
+        layer?.session = secondSession
+        XCTAssertEqual(firstSession.outputs.count, 0)
+        XCTAssertEqual(secondSession.outputs.count, 1)
+        assertDelegate(of: secondSession.outputs.first as? AVCaptureVideoDataOutput, is: layer?.internal)
+
+        release(&layer)
+
+        XCTAssertEqual(secondSession.outputs.count, 0)
+    }
+
+    func testReleasedEarlierLayerLeavesTheOutputItAddedToTheLaterOne() {
+
+        let session = SessionRefusingASecondVideoDataOutput()
+        var earlierLayer: LMCaptureVideoPreviewLayer? = makeLayer(session: session)
+        var laterLayer: LMCaptureVideoPreviewLayer? = makeLayer(session: session)
+        let addedOutput = session.outputs.first as? AVCaptureVideoDataOutput
+        assertDelegate(of: addedOutput, is: laterLayer?.internal, "The later layer hijacks the earlier one's output")
+
+        release(&earlierLayer)
+        XCTAssertEqual(session.outputs.count, 1)
+        assertDelegate(of: addedOutput, is: laterLayer?.internal)
+
+        release(&laterLayer)
+        XCTAssertEqual(session.outputs.count, 0)
+    }
+
+    func testEarlierOfTwoLayersGivenItsSessionAgainHijacksTheLaterOne() {
+
+        let session = SessionRefusingASecondVideoDataOutput()
+        var earlierLayer: LMCaptureVideoPreviewLayer? = makeLayer(session: session)
+        var laterLayer: LMCaptureVideoPreviewLayer? = makeLayer(session: session)
+        let addedOutput = session.outputs.first as? AVCaptureVideoDataOutput
+
+        earlierLayer?.session = session
+        XCTAssertEqual(session.outputs.count, 1)
+        assertDelegate(of: addedOutput, is: earlierLayer?.internal, "The earlier layer hijacks the output again")
+
+        release(&laterLayer)
+        assertDelegate(of: addedOutput, is: earlierLayer?.internal)
+
+        release(&earlierLayer)
+        XCTAssertEqual(session.outputs.count, 0)
+    }
+
+    // MARK: -
+
+    private func makeLayer(session: AVCaptureSession? = nil) -> LMCaptureVideoPreviewLayer {
+        autoreleasepool { LMCaptureVideoPreviewLayer(session: session ?? self.session) }
     }
 
     /// Lets go of the layer and waits for it to be deallocated: the implicit Core
