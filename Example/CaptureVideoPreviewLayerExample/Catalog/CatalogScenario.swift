@@ -1,12 +1,8 @@
-/*
-
- CatalogScenario.swift
- CaptureVideoPreviewLayerExample
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
-*/
+// CatalogScenario.swift
+// CaptureVideoPreviewLayerExample
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
 
 import UIKit
 

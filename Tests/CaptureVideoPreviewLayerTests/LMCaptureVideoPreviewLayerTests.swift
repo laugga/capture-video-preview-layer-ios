@@ -1,12 +1,8 @@
-/*
-
- LMCaptureVideoPreviewLayerTests.swift
- CaptureVideoPreviewLayer Tests
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
-*/
+// LMCaptureVideoPreviewLayerTests.swift
+// CaptureVideoPreviewLayer Tests
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
 
 import AVFoundation
 import UIKit

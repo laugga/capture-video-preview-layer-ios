@@ -1,12 +1,8 @@
-/*
-
- MockCaptureVideoPreviewLayerInternal.swift
- CaptureVideoPreviewLayerExample
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
-*/
+// MockCaptureVideoPreviewLayerInternal.swift
+// CaptureVideoPreviewLayerExample
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
 
 import AVFoundation
 import CaptureVideoPreviewLayer
@@ -26,7 +22,9 @@ final class MockCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerInte
 
     override var session: AVCaptureSession? {
         get { nil }
-        set { /* Ignoring the session */  }
+        set {
+            // Ignoring the session
+        }
     }
 
     override var sampleBuffer: CMSampleBuffer? {
