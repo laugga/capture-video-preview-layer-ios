@@ -1,1 +1,92 @@
-[]
+[
+  {
+    "text" : "    private func setupCaptureSession() {",
+    "violation" : {
+      "location" : {
+        "character" : 13,
+        "file" : "Example\/CaptureVideoPreviewLayerExample\/Scenarios\/Basics\/DefaultScenarioViewController.swift",
+        "line" : 104
+      },
+      "reason" : "Function body should span 50 lines or less excluding comments and whitespace: currently spans 51 lines",
+      "ruleDescription" : "Function bodies should not span too many lines",
+      "ruleIdentifier" : "function_body_length",
+      "ruleName" : "Function Body Length",
+      "severity" : "error"
+    }
+  },
+  {
+    "text" : "public final class LMCaptureVideoPreviewLayer: CAMetalLayer {",
+    "violation" : {
+      "location" : {
+        "character" : 14,
+        "file" : "Sources\/CaptureVideoPreviewLayer\/LMCaptureVideoPreviewLayer.swift",
+        "line" : 40
+      },
+      "reason" : "Class body should span 200 lines or less excluding comments and whitespace: currently spans 706 lines",
+      "ruleDescription" : "Type bodies should not span too many lines",
+      "ruleIdentifier" : "type_body_length",
+      "ruleName" : "Type Body Length",
+      "severity" : "error"
+    }
+  },
+  {
+    "text" : "    private func render(in context: CGContext, redrawPixelBuffer: Bool) {",
+    "violation" : {
+      "location" : {
+        "character" : 13,
+        "file" : "Sources\/CaptureVideoPreviewLayer\/LMCaptureVideoPreviewLayer.swift",
+        "line" : 304
+      },
+      "reason" : "Function body should span 50 lines or less excluding comments and whitespace: currently spans 54 lines",
+      "ruleDescription" : "Function bodies should not span too many lines",
+      "ruleIdentifier" : "function_body_length",
+      "ruleName" : "Function Body Length",
+      "severity" : "error"
+    }
+  },
+  {
+    "text" : "}",
+    "violation" : {
+      "location" : {
+        "character" : 1,
+        "file" : "Sources\/CaptureVideoPreviewLayer\/LMCaptureVideoPreviewLayer.swift",
+        "line" : 1173
+      },
+      "reason" : "File should contain 300 lines or less excluding comments and whitespaces: currently contains 738",
+      "ruleDescription" : "Files should not span too many lines.",
+      "ruleIdentifier" : "file_length",
+      "ruleName" : "File Length",
+      "severity" : "error"
+    }
+  },
+  {
+    "text" : "func loadRenderPipelineState(",
+    "violation" : {
+      "location" : {
+        "character" : 1,
+        "file" : "Sources\/CaptureVideoPreviewLayer\/LMCaptureVideoPreviewLayerUtilities.swift",
+        "line" : 92
+      },
+      "reason" : "Function should have 4 parameters or less: it currently has 6",
+      "ruleDescription" : "Number of function parameters should be low.",
+      "ruleIdentifier" : "function_parameter_count",
+      "ruleName" : "Function Parameter Count",
+      "severity" : "error"
+    }
+  },
+  {
+    "text" : "func loadRenderTargetTexture(",
+    "violation" : {
+      "location" : {
+        "character" : 1,
+        "file" : "Sources\/CaptureVideoPreviewLayer\/LMCaptureVideoPreviewLayerUtilities.swift",
+        "line" : 144
+      },
+      "reason" : "Function should have 4 parameters or less: it currently has 5",
+      "ruleDescription" : "Number of function parameters should be low.",
+      "ruleIdentifier" : "function_parameter_count",
+      "ruleName" : "Function Parameter Count",
+      "severity" : "error"
+    }
+  }
+]
