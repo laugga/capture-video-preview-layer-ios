@@ -29,7 +29,8 @@ import UIKit
 
 extension UIImage {
 
-    /// Renders a layer into an image, the way the layer would be drawn on screen.
+    /// Renders a layer into an image, the way the layer would be drawn on screen, at the
+    /// layer's own scale.
     static func image(from layer: CALayer) -> UIImage {
 
         precondition(layer.bounds.width > 0, "Layer width is zero")
@@ -37,6 +38,7 @@ extension UIImage {
 
         let format = UIGraphicsImageRendererFormat.default()
         format.opaque = false
+        format.scale = layer.contentsScale
 
         return UIGraphicsImageRenderer(bounds: layer.bounds, format: format).image { context in
             layer.layoutIfNeeded()
