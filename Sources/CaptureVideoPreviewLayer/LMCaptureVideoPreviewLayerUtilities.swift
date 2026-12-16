@@ -1,29 +1,25 @@
-/*
-
- LMCaptureVideoPreviewLayerUtilities.swift
- CaptureVideoPreviewLayer
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
- Permission is hereby granted, free of charge, to any person obtaining a copy of
- this software and associated documentation files (the "Software"), to deal in
- the Software without restriction, including without limitation the rights to
- use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
- the Software, and to permit persons to whom the Software is furnished to do so,
- subject to the following conditions:
-
- The above copyright notice and this permission notice shall be included in all
- copies or substantial portions of the Software.
-
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
- FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
- COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
- IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
- CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-*/
+// LMCaptureVideoPreviewLayerUtilities.swift
+// CaptureVideoPreviewLayer
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy of
+// this software and associated documentation files (the "Software"), to deal in
+// the Software without restriction, including without limitation the rights to
+// use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+// the Software, and to permit persons to whom the Software is furnished to do so,
+// subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+// FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+// COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+// IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+// CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 import Metal
 import os
@@ -79,7 +75,9 @@ func loadLibrary(_ device: MTLDevice) -> MTLLibrary? {
         log.debug("No default metallib in bundle \(bundle.bundlePath, privacy: .public)")
     }
 
-    log.error("Could not load the default metallib. Make sure LMCaptureVideoPreviewLayerShaders.metal is compiled into the target.")
+    log.error(
+        "Could not load the default metallib. Make sure LMCaptureVideoPreviewLayerShaders.metal is compiled into the target."
+    )
 
     return nil
 }
@@ -87,16 +85,21 @@ func loadLibrary(_ device: MTLDevice) -> MTLLibrary? {
 // MARK: - Render pipeline state
 
 /// The equivalent of a linked glsl program.
-func loadRenderPipelineState(device: MTLDevice,
-                             library: MTLLibrary,
-                             vertexFunctionName: String,
-                             fragmentFunctionName: String,
-                             pixelFormat: MTLPixelFormat,
-                             label: String) -> MTLRenderPipelineState? {
+func loadRenderPipelineState(
+    device: MTLDevice,
+    library: MTLLibrary,
+    vertexFunctionName: String,
+    fragmentFunctionName: String,
+    pixelFormat: MTLPixelFormat,
+    label: String
+) -> MTLRenderPipelineState? {
 
     guard let vertexFunction = library.makeFunction(name: vertexFunctionName),
-          let fragmentFunction = library.makeFunction(name: fragmentFunctionName) else {
-        log.error("Could not find the shader functions \(vertexFunctionName, privacy: .public) and \(fragmentFunctionName, privacy: .public)")
+        let fragmentFunction = library.makeFunction(name: fragmentFunctionName)
+    else {
+        log.error(
+            "Could not find the shader functions \(vertexFunctionName, privacy: .public) and \(fragmentFunctionName, privacy: .public)"
+        )
         return nil
     }
 
@@ -109,7 +112,9 @@ func loadRenderPipelineState(device: MTLDevice,
     do {
         return try device.makeRenderPipelineState(descriptor: renderPipelineDescriptor)
     } catch {
-        log.error("Failed to create the render pipeline state \(label, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        log.error(
+            "Failed to create the render pipeline state \(label, privacy: .public): \(error.localizedDescription, privacy: .public)"
+        )
         return nil
     }
 }
@@ -132,16 +137,19 @@ func loadSamplerState(_ device: MTLDevice) -> MTLSamplerState? {
 // MARK: - Render target
 
 /// The equivalent of a texture backed framebuffer.
-func loadRenderTargetTexture(device: MTLDevice,
-                             width: Int,
-                             height: Int,
-                             pixelFormat: MTLPixelFormat,
-                             storageMode: MTLStorageMode) -> MTLTexture? {
+func loadRenderTargetTexture(
+    device: MTLDevice,
+    width: Int,
+    height: Int,
+    pixelFormat: MTLPixelFormat,
+    storageMode: MTLStorageMode
+) -> MTLTexture? {
 
-    let textureDescriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: pixelFormat,
-                                                                     width: max(1, width),
-                                                                     height: max(1, height),
-                                                                     mipmapped: false)
+    let textureDescriptor = MTLTextureDescriptor.texture2DDescriptor(
+        pixelFormat: pixelFormat,
+        width: max(1, width),
+        height: max(1, height),
+        mipmapped: false)
     textureDescriptor.usage = [.renderTarget, .shaderRead]
     textureDescriptor.storageMode = storageMode
 

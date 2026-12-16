@@ -1,12 +1,8 @@
-/*
-
- CatalogViewController.swift
- CaptureVideoPreviewLayerExample
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
-*/
+// CatalogViewController.swift
+// CaptureVideoPreviewLayerExample
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
 
 import UIKit
 
@@ -82,7 +78,7 @@ final class CatalogViewController: UITableViewController {
 }
 
 #if DEBUG
-#Preview("Catalog") {
-    UINavigationController(rootViewController: CatalogViewController())
-}
+    #Preview("Catalog") {
+        UINavigationController(rootViewController: CatalogViewController())
+    }
 #endif

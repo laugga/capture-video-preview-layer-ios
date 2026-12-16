@@ -1,12 +1,8 @@
-/*
-
- CatalogScenario.swift
- CaptureVideoPreviewLayerExample
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
-*/
+// CatalogScenario.swift
+// CaptureVideoPreviewLayerExample
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
 
 import UIKit
 
@@ -20,9 +16,11 @@ struct CatalogScenario {
 
     let makeViewController: () -> UIViewController
 
-    init(title: String,
-         description: String? = nil,
-         makeViewController: @escaping () -> UIViewController) {
+    init(
+        title: String,
+        description: String? = nil,
+        makeViewController: @escaping () -> UIViewController
+    ) {
         self.title = title
         self.description = description
         self.makeViewController = makeViewController

@@ -1,12 +1,8 @@
-/*
-
- LMCaptureVideoPreviewLayerTests.swift
- CaptureVideoPreviewLayer Tests
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
-*/
+// LMCaptureVideoPreviewLayerTests.swift
+// CaptureVideoPreviewLayer Tests
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
 
 import AVFoundation
 import UIKit
@@ -25,7 +21,11 @@ final class LMCaptureVideoPreviewLayerTests: XCTestCase {
         // Create the session video preview layer
         videoPreviewLayer = LMCaptureVideoPreviewLayer(session: nil)
         videoPreviewLayer.backgroundColor = UIColor.black.cgColor
-        videoPreviewLayer.videoGravity = .resizeAspectFill // fill the layer
+        videoPreviewLayer.videoGravity = .resizeAspectFill  // fill the layer
+
+        // The reference images were captured at a 2x scale, so the layer renders at 2x
+        // whatever the simulator's screen, and every test runs on any of them
+        videoPreviewLayer.contentsScale = 2
 
         // Inject the stand-in for the capture pipeline
         mockInternal = MockLMCaptureVideoPreviewLayerInternal()
@@ -54,10 +54,6 @@ final class LMCaptureVideoPreviewLayerTests: XCTestCase {
     }
 
     func testRenderedImageSimilarityWithTargetImage() throws {
-
-        // The reference images were captured at a 2x scale, and the comparison walks
-        // both images linearly, so it is only meaningful on a 2x screen
-        try XCTSkipUnless(UIScreen.main.nativeScale == 2, "Needs a device with a 2x screen, such as the iPhone SE")
 
         let targetImage1 = try XCTUnwrap(image(named: "target-image-12px-radius"))
         let targetImage2 = try XCTUnwrap(image(named: "target-image-36px-radius"))

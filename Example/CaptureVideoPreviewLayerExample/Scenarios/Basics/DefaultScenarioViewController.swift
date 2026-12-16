@@ -1,12 +1,8 @@
-/*
-
- DefaultScenarioViewController.swift
- CaptureVideoPreviewLayerExample
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
-*/
+// DefaultScenarioViewController.swift
+// CaptureVideoPreviewLayerExample
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
 
 import AVFoundation
 import UIKit
@@ -65,7 +61,7 @@ final class DefaultScenarioViewController: UIViewController {
             previewView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
 
             pauseButton.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-            pauseButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20)
+            pauseButton.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.bottomAnchor, constant: -20),
         ])
     }
 
@@ -108,66 +104,69 @@ final class DefaultScenarioViewController: UIViewController {
         }
 
         #if targetEnvironment(simulator)
-        // There is no capture device on the Simulator. The preview view falls back to a
-        // stand-in that feeds the preview layer with a generated still image
-        DispatchQueue.main.async {
-            self.previewView.setCaptureSession(nil)
-        }
-        return
+            // There is no capture device on the Simulator. The preview view falls back to a
+            // stand-in that feeds the preview layer with a generated still image
+            DispatchQueue.main.async {
+                self.previewView.setCaptureSession(nil)
+            }
+            return
         #else
 
-        let captureSession = AVCaptureSession()
+            let captureSession = AVCaptureSession()
 
-        // Pick the session preset. The resolution is lowered to 720p so that all
-        // devices can maintain real-time performance.
-        if captureSession.canSetSessionPreset(.hd1280x720) {
-            captureSession.sessionPreset = .hd1280x720
-        } else {
-            captureSession.sessionPreset = .photo
-        }
+            // Pick the session preset. The resolution is lowered to 720p so that all
+            // devices can maintain real-time performance.
+            if captureSession.canSetSessionPreset(.hd1280x720) {
+                captureSession.sessionPreset = .hd1280x720
+            } else {
+                captureSession.sessionPreset = .photo
+            }
 
-        session = captureSession
+            session = captureSession
 
-        // Select a video device, make an input
-        guard let captureDevice = captureDevice(for: .back) else {
-            log.error("No capture device for the back position")
-            teardownCaptureSession()
-            return
-        }
-
-        device = captureDevice
-
-        do {
-            let deviceInput = try AVCaptureDeviceInput(device: captureDevice)
-
-            guard captureSession.canAddInput(deviceInput) else {
+            // Select a video device, make an input
+            guard let captureDevice = captureDevice(for: .back) else {
+                log.error("No capture device for the back position")
                 teardownCaptureSession()
                 return
             }
 
-            captureSession.addInput(deviceInput)
-        } catch {
-            log.error("Could not create the device input: \(error.localizedDescription, privacy: .public)")
-            teardownCaptureSession()
-            return
-        }
+            device = captureDevice
 
-        // Setup camera preview
-        DispatchQueue.main.async {
-            self.previewView.setCaptureSession(captureSession)
-        }
+            do {
+                let deviceInput = try AVCaptureDeviceInput(device: captureDevice)
 
-        // Observe for specific notifications related with the session
-        for name in [AVCaptureSession.wasInterruptedNotification,
-                     AVCaptureSession.interruptionEndedNotification,
-                     AVCaptureSession.runtimeErrorNotification,
-                     AVCaptureSession.didStartRunningNotification,
-                     AVCaptureSession.didStopRunningNotification] {
-            NotificationCenter.default.addObserver(self,
-                                                   selector: #selector(captureSessionDidPostNotification(_:)),
-                                                   name: name,
-                                                   object: captureSession)
-        }
+                guard captureSession.canAddInput(deviceInput) else {
+                    teardownCaptureSession()
+                    return
+                }
+
+                captureSession.addInput(deviceInput)
+            } catch {
+                log.error("Could not create the device input: \(error.localizedDescription, privacy: .public)")
+                teardownCaptureSession()
+                return
+            }
+
+            // Setup camera preview
+            DispatchQueue.main.async {
+                self.previewView.setCaptureSession(captureSession)
+            }
+
+            // Observe for specific notifications related with the session
+            for name in [
+                AVCaptureSession.wasInterruptedNotification,
+                AVCaptureSession.interruptionEndedNotification,
+                AVCaptureSession.runtimeErrorNotification,
+                AVCaptureSession.didStartRunningNotification,
+                AVCaptureSession.didStopRunningNotification,
+            ] {
+                NotificationCenter.default.addObserver(
+                    self,
+                    selector: #selector(captureSessionDidPostNotification(_:)),
+                    name: name,
+                    object: captureSession)
+            }
         #endif
     }
 
@@ -188,9 +187,11 @@ final class DefaultScenarioViewController: UIViewController {
     }
 
     private func captureDevice(for position: AVCaptureDevice.Position) -> AVCaptureDevice? {
-        AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera],
-                                         mediaType: .video,
-                                         position: position).devices.first
+        AVCaptureDevice.DiscoverySession(
+            deviceTypes: [.builtInWideAngleCamera],
+            mediaType: .video,
+            position: position
+        ).devices.first
     }
 
     private func startRunning() {
@@ -238,7 +239,7 @@ final class DefaultScenarioViewController: UIViewController {
 }
 
 #if DEBUG
-#Preview("Default") {
-    DefaultScenarioViewController()
-}
+    #Preview("Default") {
+        DefaultScenarioViewController()
+    }
 #endif

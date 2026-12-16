@@ -1,12 +1,8 @@
-/*
-
- MockCaptureVideoPreviewLayerInternal.swift
- CaptureVideoPreviewLayerExample
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
-*/
+// MockCaptureVideoPreviewLayerInternal.swift
+// CaptureVideoPreviewLayerExample
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
 
 import AVFoundation
 import CaptureVideoPreviewLayer
@@ -26,7 +22,9 @@ final class MockCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerInte
 
     override var session: AVCaptureSession? {
         get { nil }
-        set { /* Ignoring the session */ }
+        set {
+            // Ignoring the session
+        }
     }
 
     override var sampleBuffer: CMSampleBuffer? {
@@ -44,9 +42,10 @@ final class MockCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerInte
         self.pixelBuffer = pixelBuffer
 
         var formatDescription: CMVideoFormatDescription?
-        CMVideoFormatDescriptionCreateForImageBuffer(allocator: kCFAllocatorDefault,
-                                                     imageBuffer: pixelBuffer,
-                                                     formatDescriptionOut: &formatDescription)
+        CMVideoFormatDescriptionCreateForImageBuffer(
+            allocator: kCFAllocatorDefault,
+            imageBuffer: pixelBuffer,
+            formatDescriptionOut: &formatDescription)
 
         guard let formatDescription else {
             return nil
@@ -55,14 +54,15 @@ final class MockCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerInte
         var timingInfo = CMSampleTimingInfo.invalid
         var sampleBuffer: CMSampleBuffer?
 
-        CMSampleBufferCreateForImageBuffer(allocator: kCFAllocatorDefault,
-                                           imageBuffer: pixelBuffer,
-                                           dataReady: true,
-                                           makeDataReadyCallback: nil,
-                                           refcon: nil,
-                                           formatDescription: formatDescription,
-                                           sampleTiming: &timingInfo,
-                                           sampleBufferOut: &sampleBuffer)
+        CMSampleBufferCreateForImageBuffer(
+            allocator: kCFAllocatorDefault,
+            imageBuffer: pixelBuffer,
+            dataReady: true,
+            makeDataReadyCallback: nil,
+            refcon: nil,
+            formatDescription: formatDescription,
+            sampleTiming: &timingInfo,
+            sampleBufferOut: &sampleBuffer)
 
         storedSampleBuffer = sampleBuffer
 
@@ -80,16 +80,20 @@ final class MockCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerInte
     /// Draws a colour grid, so that the blur is easy to see without a capture device.
     private static func makePixelBuffer() -> CVPixelBuffer? {
 
-        let attributes = [kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
-                          kCVPixelBufferMetalCompatibilityKey as String: true] as CFDictionary
+        let attributes =
+            [
+                kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
+                kCVPixelBufferMetalCompatibilityKey as String: true,
+            ] as CFDictionary
 
         var pixelBuffer: CVPixelBuffer?
-        let result = CVPixelBufferCreate(kCFAllocatorDefault,
-                                         pixelBufferWidth,
-                                         pixelBufferHeight,
-                                         kCVPixelFormatType_32BGRA,
-                                         attributes,
-                                         &pixelBuffer)
+        let result = CVPixelBufferCreate(
+            kCFAllocatorDefault,
+            pixelBufferWidth,
+            pixelBufferHeight,
+            kCVPixelFormatType_32BGRA,
+            attributes,
+            &pixelBuffer)
 
         guard result == kCVReturnSuccess, let pixelBuffer else {
             return nil
@@ -100,13 +104,16 @@ final class MockCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerInte
 
         let bitmapInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
 
-        guard let context = CGContext(data: CVPixelBufferGetBaseAddress(pixelBuffer),
-                                      width: pixelBufferWidth,
-                                      height: pixelBufferHeight,
-                                      bitsPerComponent: 8,
-                                      bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
-                                      space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: bitmapInfo) else {
+        guard
+            let context = CGContext(
+                data: CVPixelBufferGetBaseAddress(pixelBuffer),
+                width: pixelBufferWidth,
+                height: pixelBufferHeight,
+                bitsPerComponent: 8,
+                bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: bitmapInfo)
+        else {
             return nil
         }
 
@@ -121,10 +128,12 @@ final class MockCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerInte
                 let color = UIColor(hue: hue, saturation: 0.85, brightness: 0.95, alpha: 1.0)
 
                 context.setFillColor(color.cgColor)
-                context.fill(CGRect(x: CGFloat(column) * cellWidth + 8,
-                                    y: CGFloat(row) * cellHeight + 8,
-                                    width: cellWidth - 16,
-                                    height: cellHeight - 16))
+                context.fill(
+                    CGRect(
+                        x: CGFloat(column) * cellWidth + 8,
+                        y: CGFloat(row) * cellHeight + 8,
+                        width: cellWidth - 16,
+                        height: cellHeight - 16))
             }
         }
 

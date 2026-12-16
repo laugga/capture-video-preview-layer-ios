@@ -1,12 +1,8 @@
-/*
-
- Catalog.swift
- CaptureVideoPreviewLayerExample
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
-*/
+// Catalog.swift
+// CaptureVideoPreviewLayerExample
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
 
 import Foundation
 
@@ -18,13 +14,16 @@ enum Catalog {
 
     static let sections: [CatalogSection] = [
 
-        CatalogSection(title: "Basics", scenarios: [
-            CatalogScenario(
-                title: "Default",
-                description: "The back camera through the preview layer. Press to blur in, drag up to ease it off, release to blur out."
-            ) {
-                DefaultScenarioViewController()
-            }
-        ])
+        CatalogSection(
+            title: "Basics",
+            scenarios: [
+                CatalogScenario(
+                    title: "Default",
+                    description:
+                        "The back camera through the preview layer. Press to blur in, drag up to ease it off, release to blur out."
+                ) {
+                    DefaultScenarioViewController()
+                }
+            ])
     ]
 }

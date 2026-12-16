@@ -1,29 +1,25 @@
-/*
-
- LMCaptureVideoPreviewLayer.swift
- CaptureVideoPreviewLayer
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
- Permission is hereby granted, free of charge, to any person obtaining a copy of
- this software and associated documentation files (the "Software"), to deal in
- the Software without restriction, including without limitation the rights to
- use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
- the Software, and to permit persons to whom the Software is furnished to do so,
- subject to the following conditions:
-
- The above copyright notice and this permission notice shall be included in all
- copies or substantial portions of the Software.
-
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
- FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
- COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
- IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
- CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-*/
+// LMCaptureVideoPreviewLayer.swift
+// CaptureVideoPreviewLayer
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy of
+// this software and associated documentation files (the "Software"), to deal in
+// the Software without restriction, including without limitation the rights to
+// use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+// the Software, and to permit persons to whom the Software is furnished to do so,
+// subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+// FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+// COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+// IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+// CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 import AVFoundation
 import CaptureVideoPreviewLayerShaderTypes
@@ -125,8 +121,8 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
     private var library: MTLLibrary?
 
     // Render pipeline states, the equivalent of the linked glsl programs
-    private var defaultPipelineState: MTLRenderPipelineState?   // On-screen
-    private var blurFilterPipelineState: MTLRenderPipelineState? // Off-screen
+    private var defaultPipelineState: MTLRenderPipelineState?  // On-screen
+    private var blurFilterPipelineState: MTLRenderPipelineState?  // Off-screen
 
     // Texture sampling, shared by every render pipeline
     private var samplerState: MTLSamplerState?
@@ -253,12 +249,13 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
             return
         }
 
-        defaultPipelineState = loadRenderPipelineState(device: device,
-                                                       library: library,
-                                                       vertexFunctionName: ShaderFunctionName.defaultVertex,
-                                                       fragmentFunctionName: ShaderFunctionName.defaultFragment,
-                                                       pixelFormat: pixelFormat,
-                                                       label: "Default")
+        defaultPipelineState = loadRenderPipelineState(
+            device: device,
+            library: library,
+            vertexFunctionName: ShaderFunctionName.defaultVertex,
+            fragmentFunctionName: ShaderFunctionName.defaultFragment,
+            pixelFormat: pixelFormat,
+            label: "Default")
     }
 
     private func loadBlurFilterPipelineState() {
@@ -268,18 +265,21 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
 
         let fragmentFunctionName: String
         if Self.filterBilinearTextureSamplingEnabled {
-            fragmentFunctionName = Self.filterBoundsEnabled ? ShaderFunctionName.blurFilterBtsBoundsFragment
-                                                            : ShaderFunctionName.blurFilterBtsFragment
+            fragmentFunctionName =
+                Self.filterBoundsEnabled
+                ? ShaderFunctionName.blurFilterBtsBoundsFragment
+                : ShaderFunctionName.blurFilterBtsFragment
         } else {
             fragmentFunctionName = ShaderFunctionName.blurFilterDtsFragment
         }
 
-        blurFilterPipelineState = loadRenderPipelineState(device: device,
-                                                          library: library,
-                                                          vertexFunctionName: ShaderFunctionName.defaultVertex,
-                                                          fragmentFunctionName: fragmentFunctionName,
-                                                          pixelFormat: pixelFormat,
-                                                          label: "Blur Filter")
+        blurFilterPipelineState = loadRenderPipelineState(
+            device: device,
+            library: library,
+            vertexFunctionName: ShaderFunctionName.defaultVertex,
+            fragmentFunctionName: fragmentFunctionName,
+            pixelFormat: pixelFormat,
+            label: "Blur Filter")
     }
 
     private func loadSamplerStateIfNeeded() {
@@ -307,8 +307,9 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         // The contents of a CAMetalDrawable can not be read back after being presented,
         // so the onscreen pass is drawn once more into a texture we own
         guard let onscreenSourceTextureInstance,
-              let snapshotTexture = makeOnscreenSnapshotTextureIfNeeded(),
-              let commandBuffer = commandQueue?.makeCommandBuffer() else {
+            let snapshotTexture = makeOnscreenSnapshotTextureIfNeeded(),
+            let commandBuffer = commandQueue?.makeCommandBuffer()
+        else {
             log.debug("Nothing was drawn yet, there is nothing to read back")
             return
         }
@@ -322,32 +323,37 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         let byteCount = bytesPerRow * onscreenDrawableHeight
         let pixelsData = UnsafeMutableRawPointer.allocate(byteCount: byteCount, alignment: 4)
 
-        snapshotTexture.getBytes(pixelsData,
-                                 bytesPerRow: bytesPerRow,
-                                 from: MTLRegionMake2D(0, 0, onscreenDrawableWidth, onscreenDrawableHeight),
-                                 mipmapLevel: 0)
+        snapshotTexture.getBytes(
+            pixelsData,
+            bytesPerRow: bytesPerRow,
+            from: MTLRegionMake2D(0, 0, onscreenDrawableWidth, onscreenDrawableHeight),
+            mipmapLevel: 0)
 
         // Metal gives us BGRA, which is 32 bits little-endian with the alpha first
-        let bitmapInfo = CGBitmapInfo(rawValue: CGBitmapInfo.byteOrder32Little.rawValue |
-                                                CGImageAlphaInfo.premultipliedFirst.rawValue)
+        let bitmapInfo = CGBitmapInfo(
+            rawValue: CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue)
 
-        guard let dataProvider = CGDataProvider(dataInfo: nil,
-                                                data: pixelsData,
-                                                size: byteCount,
-                                                releaseData: { _, data, _ in
-                                                    UnsafeMutableRawPointer(mutating: data).deallocate()
-                                                }),
-              let image = CGImage(width: onscreenDrawableWidth,
-                                  height: onscreenDrawableHeight,
-                                  bitsPerComponent: 8,
-                                  bitsPerPixel: 32,
-                                  bytesPerRow: bytesPerRow,
-                                  space: CGColorSpaceCreateDeviceRGB(),
-                                  bitmapInfo: bitmapInfo,
-                                  provider: dataProvider,
-                                  decode: nil,
-                                  shouldInterpolate: true,
-                                  intent: .defaultIntent) else {
+        guard
+            let dataProvider = CGDataProvider(
+                dataInfo: nil,
+                data: pixelsData,
+                size: byteCount,
+                releaseData: { _, data, _ in
+                    UnsafeMutableRawPointer(mutating: data).deallocate()
+                }),
+            let image = CGImage(
+                width: onscreenDrawableWidth,
+                height: onscreenDrawableHeight,
+                bitsPerComponent: 8,
+                bitsPerPixel: 32,
+                bytesPerRow: bytesPerRow,
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: bitmapInfo,
+                provider: dataProvider,
+                decode: nil,
+                shouldInterpolate: true,
+                intent: .defaultIntent)
+        else {
             return
         }
 
@@ -375,11 +381,12 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         }
 
         // Shared storage so the contents can be read back with getBytes
-        onscreenSnapshotTexture = loadRenderTargetTexture(device: device,
-                                                          width: onscreenDrawableWidth,
-                                                          height: onscreenDrawableHeight,
-                                                          pixelFormat: pixelFormat,
-                                                          storageMode: .shared)
+        onscreenSnapshotTexture = loadRenderTargetTexture(
+            device: device,
+            width: onscreenDrawableWidth,
+            height: onscreenDrawableHeight,
+            pixelFormat: pixelFormat,
+            storageMode: .shared)
 
         return onscreenSnapshotTexture
     }
@@ -434,7 +441,7 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
             // Create the session video preview layer from AVFoundation
             let newVideoPreviewSublayer = AVCaptureVideoPreviewLayer(session: session)
             newVideoPreviewSublayer.backgroundColor = backgroundColor
-            newVideoPreviewSublayer.videoGravity = .resizeAspectFill // TODO videoGravity
+            newVideoPreviewSublayer.videoGravity = .resizeAspectFill  // TODO videoGravity
             newVideoPreviewSublayer.bounds = bounds
             newVideoPreviewSublayer.anchorPoint = CGPoint(x: 0, y: 0)
             newVideoPreviewSublayer.isHidden = true
@@ -513,7 +520,8 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         // Create a new CVMetalTexture cache
         if metalTextureCache == nil, let device {
             let cacheAttributes = [kCVMetalTextureCacheMaximumTextureAgeKey as String: 0.1] as CFDictionary
-            let result = CVMetalTextureCacheCreate(kCFAllocatorDefault, cacheAttributes, device, nil, &metalTextureCache)
+            let result = CVMetalTextureCacheCreate(
+                kCFAllocatorDefault, cacheAttributes, device, nil, &metalTextureCache)
 
             guard result == kCVReturnSuccess else {
                 log.error("Error at CVMetalTextureCacheCreate \(result)")
@@ -527,15 +535,16 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
 
         // Create a CVMetalTexture from a CVPixelBuffer
         var metalTexture: CVMetalTexture?
-        let result = CVMetalTextureCacheCreateTextureFromImage(kCFAllocatorDefault,
-                                                               metalTextureCache,
-                                                               pixelBuffer,
-                                                               nil,
-                                                               .bgra8Unorm,
-                                                               CVPixelBufferGetWidth(pixelBuffer),
-                                                               CVPixelBufferGetHeight(pixelBuffer),
-                                                               0,
-                                                               &metalTexture)
+        let result = CVMetalTextureCacheCreateTextureFromImage(
+            kCFAllocatorDefault,
+            metalTextureCache,
+            pixelBuffer,
+            nil,
+            .bgra8Unorm,
+            CVPixelBufferGetWidth(pixelBuffer),
+            CVPixelBufferGetHeight(pixelBuffer),
+            0,
+            &metalTexture)
 
         guard result == kCVReturnSuccess else {
             log.error("CVMetalTextureCacheCreateTextureFromImage failed (error \(result))")
@@ -564,11 +573,12 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         // Create the texture to render, it doubles as the render target of the pass.
         // In Metal there is no framebuffer object to attach it to, the render pass
         // descriptor points at the texture directly.
-        textureInstance.texture = loadRenderTargetTexture(device: device,
-                                                          width: Int(textureInstance.textureWidth.rounded()),
-                                                          height: Int(textureInstance.textureHeight.rounded()),
-                                                          pixelFormat: pixelFormat,
-                                                          storageMode: .private)
+        textureInstance.texture = loadRenderTargetTexture(
+            device: device,
+            width: Int(textureInstance.textureWidth.rounded()),
+            height: Int(textureInstance.textureHeight.rounded()),
+            pixelFormat: pixelFormat,
+            storageMode: .private)
 
         if let texture = textureInstance.texture {
             textureInstance.renderPassDescriptor = loadRenderPassDescriptor(texture)
@@ -585,16 +595,17 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         // here keeps every offscreen pass an exact copy of its source, whatever the
         // number of passes applied.
         let vertexData = [
-            VertexData_t(position: [-1.0, -1.0], textureCoordinate: [0.0, 1.0]), // bottom left
-            VertexData_t(position: [ 1.0, -1.0], textureCoordinate: [1.0, 1.0]), // bottom right
-            VertexData_t(position: [-1.0,  1.0], textureCoordinate: [0.0, 0.0]), // top left
-            VertexData_t(position: [ 1.0,  1.0], textureCoordinate: [1.0, 0.0])  // top right
+            VertexData_t(position: [-1.0, -1.0], textureCoordinate: [0.0, 1.0]),  // bottom left
+            VertexData_t(position: [1.0, -1.0], textureCoordinate: [1.0, 1.0]),  // bottom right
+            VertexData_t(position: [-1.0, 1.0], textureCoordinate: [0.0, 0.0]),  // top left
+            VertexData_t(position: [1.0, 1.0], textureCoordinate: [1.0, 0.0]),  // top right
         ]
 
         textureInstance.vertexCount = vertexData.count
-        textureInstance.vertexBuffer = device.makeBuffer(bytes: vertexData,
-                                                         length: MemoryLayout<VertexData_t>.stride * vertexData.count,
-                                                         options: .storageModeShared)
+        textureInstance.vertexBuffer = device.makeBuffer(
+            bytes: vertexData,
+            length: MemoryLayout<VertexData_t>.stride * vertexData.count,
+            options: .storageModeShared)
     }
 
     private func scaleDownPixelBufferTextureInstanceDimensions() {
@@ -610,7 +621,7 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
             return
         }
 
-        let pixelBufferRatio = pixelBufferWidth / pixelBufferHeight // Usually w > h
+        let pixelBufferRatio = pixelBufferWidth / pixelBufferHeight  // Usually w > h
 
         // Screen dimensions and ratio
         let onscreenWidth = Float(onscreenDrawableWidth)
@@ -635,9 +646,11 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         pixelBufferTextureInstance.textureHeight = max(1, (pixelBufferHeight / textureDownsamplingFactor).rounded())
     }
 
-    private func drawOffscreen(_ sourceTextureInstance: TextureInstance,
-                               onto destinationTextureInstance: TextureInstance,
-                               commandBuffer: MTLCommandBuffer) {
+    private func drawOffscreen(
+        _ sourceTextureInstance: TextureInstance,
+        onto destinationTextureInstance: TextureInstance,
+        commandBuffer: MTLCommandBuffer
+    ) {
 
         // Check dimensions of the source texture instance
         let width = sourceTextureInstance.textureWidth
@@ -652,8 +665,9 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         }
 
         guard let renderPassDescriptor = destinationTextureInstance.renderPassDescriptor,
-              let destinationTexture = destinationTextureInstance.texture,
-              let blurFilterPipelineState else {
+            let destinationTexture = destinationTextureInstance.texture,
+            let blurFilterPipelineState
+        else {
             log.error("Invalid offscreen texture instance render target")
             return
         }
@@ -670,23 +684,28 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         // Set the view port to the entire destination texture. The texture dimensions
         // are used, and not the instance ones, so that the viewport always covers every
         // pixel of the render target.
-        renderCommandEncoder.setViewport(MTLViewport(originX: 0,
-                                                     originY: 0,
-                                                     width: Double(destinationTexture.width),
-                                                     height: Double(destinationTexture.height),
-                                                     znear: 0,
-                                                     zfar: 1))
+        renderCommandEncoder.setViewport(
+            MTLViewport(
+                originX: 0,
+                originY: 0,
+                width: Double(destinationTexture.width),
+                height: Double(destinationTexture.height),
+                znear: 0,
+                zfar: 1))
 
         renderCommandEncoder.setRenderPipelineState(blurFilterPipelineState)
-        renderCommandEncoder.setVertexBuffer(destinationTextureInstance.vertexBuffer, offset: 0, index: Int(BufferIndexVertices.rawValue))
-        renderCommandEncoder.setFragmentBytes(&filterUniforms,
-                                              length: MemoryLayout<FilterUniforms_t>.stride,
-                                              index: Int(BufferIndexFilterUniforms.rawValue))
+        renderCommandEncoder.setVertexBuffer(
+            destinationTextureInstance.vertexBuffer, offset: 0, index: Int(BufferIndexVertices.rawValue))
+        renderCommandEncoder.setFragmentBytes(
+            &filterUniforms,
+            length: MemoryLayout<FilterUniforms_t>.stride,
+            index: Int(BufferIndexFilterUniforms.rawValue))
         renderCommandEncoder.setFragmentTexture(sourceTextureInstance.texture, index: Int(TextureIndexSource.rawValue))
         renderCommandEncoder.setFragmentSamplerState(samplerState, index: Int(SamplerIndexSource.rawValue))
-        renderCommandEncoder.drawPrimitives(type: destinationTextureInstance.primitiveType,
-                                            vertexStart: 0,
-                                            vertexCount: destinationTextureInstance.vertexCount)
+        renderCommandEncoder.drawPrimitives(
+            type: destinationTextureInstance.primitiveType,
+            vertexStart: 0,
+            vertexCount: destinationTextureInstance.vertexCount)
         renderCommandEncoder.endEncoding()
     }
 
@@ -773,51 +792,61 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         let offsetT = Float(offsets.y)
 
         let vertexData = [
-            VertexData_t(position: [-1.0, -1.0], textureCoordinate: [1.0 - offsetS, 1.0 - offsetT]), // bottom left
-            VertexData_t(position: [ 1.0, -1.0], textureCoordinate: [1.0 - offsetS, 0.0 + offsetT]), // bottom right
-            VertexData_t(position: [-1.0,  1.0], textureCoordinate: [0.0 + offsetS, 1.0 - offsetT]), // top left
-            VertexData_t(position: [ 1.0,  1.0], textureCoordinate: [0.0 + offsetS, 0.0 + offsetT])  // top right
+            VertexData_t(position: [-1.0, -1.0], textureCoordinate: [1.0 - offsetS, 1.0 - offsetT]),  // bottom left
+            VertexData_t(position: [1.0, -1.0], textureCoordinate: [1.0 - offsetS, 0.0 + offsetT]),  // bottom right
+            VertexData_t(position: [-1.0, 1.0], textureCoordinate: [0.0 + offsetS, 1.0 - offsetT]),  // top left
+            VertexData_t(position: [1.0, 1.0], textureCoordinate: [0.0 + offsetS, 0.0 + offsetT]),  // top right
         ]
 
         onscreenTextureInstance.vertexCount = vertexData.count
-        onscreenTextureInstance.vertexBuffer = device.makeBuffer(bytes: vertexData,
-                                                                 length: MemoryLayout<VertexData_t>.stride * vertexData.count,
-                                                                 options: .storageModeShared)
+        onscreenTextureInstance.vertexBuffer = device.makeBuffer(
+            bytes: vertexData,
+            length: MemoryLayout<VertexData_t>.stride * vertexData.count,
+            options: .storageModeShared)
     }
 
-    private func drawOnscreen(_ textureInstance: TextureInstance,
-                              into texture: MTLTexture,
-                              commandBuffer: MTLCommandBuffer) {
+    private func drawOnscreen(
+        _ textureInstance: TextureInstance,
+        into texture: MTLTexture,
+        commandBuffer: MTLCommandBuffer
+    ) {
 
         // Check if dimensions changed and load again if needed
-        if onscreenTextureInstance.textureWidth != textureInstance.textureWidth ||
-           onscreenTextureInstance.textureHeight != textureInstance.textureHeight {
+        if onscreenTextureInstance.textureWidth != textureInstance.textureWidth
+            || onscreenTextureInstance.textureHeight != textureInstance.textureHeight
+        {
             loadOnscreenTextureInstance(for: textureInstance)
         }
 
         guard let defaultPipelineState,
-              let renderCommandEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: loadRenderPassDescriptor(texture)) else {
+            let renderCommandEncoder = commandBuffer.makeRenderCommandEncoder(
+                descriptor: loadRenderPassDescriptor(texture))
+        else {
             return
         }
 
         renderCommandEncoder.label = "Onscreen Pass"
 
         // Set the view port to the entire view
-        renderCommandEncoder.setViewport(MTLViewport(originX: 0,
-                                                     originY: 0,
-                                                     width: Double(onscreenDrawableWidth),
-                                                     height: Double(onscreenDrawableHeight),
-                                                     znear: 0,
-                                                     zfar: 1))
+        renderCommandEncoder.setViewport(
+            MTLViewport(
+                originX: 0,
+                originY: 0,
+                width: Double(onscreenDrawableWidth),
+                height: Double(onscreenDrawableHeight),
+                znear: 0,
+                zfar: 1))
 
         // Filtering is disabled for the final onscreen rendering
         renderCommandEncoder.setRenderPipelineState(defaultPipelineState)
-        renderCommandEncoder.setVertexBuffer(onscreenTextureInstance.vertexBuffer, offset: 0, index: Int(BufferIndexVertices.rawValue))
+        renderCommandEncoder.setVertexBuffer(
+            onscreenTextureInstance.vertexBuffer, offset: 0, index: Int(BufferIndexVertices.rawValue))
         renderCommandEncoder.setFragmentTexture(textureInstance.texture, index: Int(TextureIndexSource.rawValue))
         renderCommandEncoder.setFragmentSamplerState(samplerState, index: Int(SamplerIndexSource.rawValue))
-        renderCommandEncoder.drawPrimitives(type: onscreenTextureInstance.primitiveType,
-                                            vertexStart: 0,
-                                            vertexCount: onscreenTextureInstance.vertexCount)
+        renderCommandEncoder.drawPrimitives(
+            type: onscreenTextureInstance.primitiveType,
+            vertexStart: 0,
+            vertexCount: onscreenTextureInstance.vertexCount)
         renderCommandEncoder.endEncoding()
     }
 
@@ -838,7 +867,8 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         let components = color?.components ?? [0, 0, 0, 1]
         let clearColor: MTLClearColor
         if components.count == 4 {
-            clearColor = MTLClearColorMake(Double(components[0]), Double(components[1]), Double(components[2]), Double(components[3]))
+            clearColor = MTLClearColorMake(
+                Double(components[0]), Double(components[1]), Double(components[2]), Double(components[3]))
         } else {
             clearColor = MTLClearColorMake(0, 0, 0, 1)
         }
@@ -847,7 +877,8 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         renderPassDescriptor.colorAttachments[0].clearColor = clearColor
 
         guard let commandBuffer = commandQueue.makeCommandBuffer(),
-              let renderCommandEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: renderPassDescriptor) else {
+            let renderCommandEncoder = commandBuffer.makeRenderCommandEncoder(descriptor: renderPassDescriptor)
+        else {
             return
         }
 
@@ -901,7 +932,8 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         }
 
         guard let drawable = nextDrawable(),
-              let commandBuffer = commandQueue?.makeCommandBuffer() else {
+            let commandBuffer = commandQueue?.makeCommandBuffer()
+        else {
             log.debug("No drawable available, not going to render")
             return
         }
@@ -927,9 +959,10 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
             // pong, ping, pong). Because we already drew once, the number of draw calls
             // left is 2 * multiple-pass-count - 1.
             for pass in 1..<(2 * filterMultiplePassCount) {
-                drawOffscreen(offscreenTextureInstances[(pass + 1) % 2],
-                              onto: offscreenTextureInstances[pass % 2],
-                              commandBuffer: commandBuffer)
+                drawOffscreen(
+                    offscreenTextureInstances[(pass + 1) % 2],
+                    onto: offscreenTextureInstances[pass % 2],
+                    commandBuffer: commandBuffer)
             }
 
             onscreenSourceTextureInstance = offscreenTextureInstances[1]
@@ -975,7 +1008,8 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         let count = min(values.count, capacity)
 
         values.withUnsafeBytes { source in
-            destination.copyMemory(from: UnsafeRawBufferPointer(rebasing: source[0..<(count * MemoryLayout<Float>.size)]))
+            destination.copyMemory(
+                from: UnsafeRawBufferPointer(rebasing: source[0..<(count * MemoryLayout<Float>.size)]))
         }
     }
 
@@ -1073,8 +1107,9 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         }
 
         filterKernels = (0..<GaussianFilterKernel.count).map { index in
-            Self.filterBilinearTextureSamplingEnabled ? GaussianFilterKernel.bts(at: index)
-                                                      : GaussianFilterKernel.dts(at: index)
+            Self.filterBilinearTextureSamplingEnabled
+                ? GaussianFilterKernel.bts(at: index)
+                : GaussianFilterKernel.dts(at: index)
         }
     }
 
@@ -1088,8 +1123,9 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
         }
 
         // Set the filter step argument
-        filterUniforms.filterSplitPassDirectionVector = SIMD2<Float>(filterSplitPassDirectionVector.x / textureInstance.textureWidth,
-                                                                     filterSplitPassDirectionVector.y / textureInstance.textureHeight)
+        filterUniforms.filterSplitPassDirectionVector = SIMD2<Float>(
+            filterSplitPassDirectionVector.x / textureInstance.textureWidth,
+            filterSplitPassDirectionVector.y / textureInstance.textureHeight)
     }
 }
 
@@ -1097,8 +1133,10 @@ public final class LMCaptureVideoPreviewLayer: CAMetalLayer {
 
 extension LMCaptureVideoPreviewLayer: LMCaptureVideoPreviewLayerInternalDelegate {
 
-    public func captureVideoPreviewLayerInternal(_ internalPipeline: LMCaptureVideoPreviewLayerInternal,
-                                                 sessionDidStopRunning session: AVCaptureSession?) {
+    public func captureVideoPreviewLayerInternal(
+        _ internalPipeline: LMCaptureVideoPreviewLayerInternal,
+        sessionDidStopRunning session: AVCaptureSession?
+    ) {
         setBlur(1.0, animated: true)
 
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
@@ -1107,8 +1145,10 @@ extension LMCaptureVideoPreviewLayer: LMCaptureVideoPreviewLayerInternalDelegate
         }
     }
 
-    public func captureVideoPreviewLayerInternal(_ internalPipeline: LMCaptureVideoPreviewLayerInternal,
-                                                 sessionDidStartRunning session: AVCaptureSession?) {
+    public func captureVideoPreviewLayerInternal(
+        _ internalPipeline: LMCaptureVideoPreviewLayerInternal,
+        sessionDidStartRunning session: AVCaptureSession?
+    ) {
 
         // Delay the fade out transition because the first frames after the session
         // starts running are darker

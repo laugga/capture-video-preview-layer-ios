@@ -1,12 +1,8 @@
-/*
-
- CameraPreviewView.swift
- CaptureVideoPreviewLayerExample
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
-*/
+// CameraPreviewView.swift
+// CaptureVideoPreviewLayerExample
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
 
 import AVFoundation
 import CaptureVideoPreviewLayer
@@ -36,10 +32,11 @@ final class CameraPreviewView: UIView {
         longPressGestureRecognizer.minimumPressDuration = 0.001
         addGestureRecognizer(longPressGestureRecognizer)
 
-        longPressBeganLocationLayer.bounds = CGRect(x: 0,
-                                                    y: 0,
-                                                    width: Self.longPressBeganLocationLayerWidth,
-                                                    height: Self.longPressBeganLocationLayerWidth)
+        longPressBeganLocationLayer.bounds = CGRect(
+            x: 0,
+            y: 0,
+            width: Self.longPressBeganLocationLayerWidth,
+            height: Self.longPressBeganLocationLayerWidth)
         longPressBeganLocationLayer.cornerRadius = Self.longPressBeganLocationLayerWidth / 2.0
         longPressBeganLocationLayer.anchorPoint = CGPoint(x: 0.5, y: 0.5)
         longPressBeganLocationLayer.backgroundColor = UIColor.white.cgColor
@@ -66,11 +63,11 @@ final class CameraPreviewView: UIView {
     func setCaptureSession(_ captureSession: AVCaptureSession?) {
 
         #if targetEnvironment(simulator)
-        // The Simulator has no capture device, so the preview is fed with a generated
-        // still image instead of a capture session
-        let shouldCreatePreviewLayer = true
+            // The Simulator has no capture device, so the preview is fed with a generated
+            // still image instead of a capture session
+            let shouldCreatePreviewLayer = true
         #else
-        let shouldCreatePreviewLayer = captureSession != nil
+            let shouldCreatePreviewLayer = captureSession != nil
         #endif
 
         guard shouldCreatePreviewLayer else {
@@ -83,12 +80,12 @@ final class CameraPreviewView: UIView {
         // Create the session video preview layer
         let videoPreviewLayer = LMCaptureVideoPreviewLayer(session: captureSession)
         videoPreviewLayer.backgroundColor = backgroundColor?.cgColor
-        videoPreviewLayer.videoGravity = .resizeAspectFill // fill the layer
+        videoPreviewLayer.videoGravity = .resizeAspectFill  // fill the layer
 
         #if targetEnvironment(simulator)
-        let mockInternal = MockCaptureVideoPreviewLayerInternal()
-        mockInternal.delegate = videoPreviewLayer
-        videoPreviewLayer.internal = mockInternal
+            let mockInternal = MockCaptureVideoPreviewLayerInternal()
+            mockInternal.delegate = videoPreviewLayer
+            videoPreviewLayer.internal = mockInternal
         #endif
 
         layer.insertSublayer(videoPreviewLayer, below: longPressBeganLocationLayer)
@@ -96,11 +93,11 @@ final class CameraPreviewView: UIView {
         self.videoPreviewLayer = videoPreviewLayer
 
         #if targetEnvironment(simulator)
-        // Start the preview once the layer has been laid out, the same notification the
-        // layer would get from a capture session that started running
-        DispatchQueue.main.async {
-            mockInternal.simulateCaptureSessionDidStartRunningNotification()
-        }
+            // Start the preview once the layer has been laid out, the same notification the
+            // layer would get from a capture session that started running
+            DispatchQueue.main.async {
+                mockInternal.simulateCaptureSessionDidStartRunningNotification()
+            }
         #endif
     }
 

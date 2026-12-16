@@ -1,29 +1,25 @@
-/*
-
- MockLMCaptureVideoPreviewLayerInternal.swift
- CaptureVideoPreviewLayer Tests
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
- Permission is hereby granted, free of charge, to any person obtaining a copy of
- this software and associated documentation files (the "Software"), to deal in
- the Software without restriction, including without limitation the rights to
- use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
- the Software, and to permit persons to whom the Software is furnished to do so,
- subject to the following conditions:
-
- The above copyright notice and this permission notice shall be included in all
- copies or substantial portions of the Software.
-
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
- FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
- COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
- IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
- CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-*/
+// MockLMCaptureVideoPreviewLayerInternal.swift
+// CaptureVideoPreviewLayer Tests
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy of
+// this software and associated documentation files (the "Software"), to deal in
+// the Software without restriction, including without limitation the rights to
+// use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+// the Software, and to permit persons to whom the Software is furnished to do so,
+// subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+// FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+// COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+// IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+// CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 import AVFoundation
 import UIKit
@@ -40,7 +36,9 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
 
     override var session: AVCaptureSession? {
         get { nil }
-        set { /* Ignoring the session */ }
+        set {
+            // Ignoring the session
+        }
     }
 
     override var sampleBuffer: CMSampleBuffer? {
@@ -52,16 +50,18 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
         }
 
         guard let image = sampleBufferImage?.cgImage,
-              let pixelBuffer = Self.pixelBuffer(from: image) else {
+            let pixelBuffer = Self.pixelBuffer(from: image)
+        else {
             return nil
         }
 
         self.pixelBuffer = pixelBuffer
 
         var formatDescription: CMVideoFormatDescription?
-        CMVideoFormatDescriptionCreateForImageBuffer(allocator: kCFAllocatorDefault,
-                                                     imageBuffer: pixelBuffer,
-                                                     formatDescriptionOut: &formatDescription)
+        CMVideoFormatDescriptionCreateForImageBuffer(
+            allocator: kCFAllocatorDefault,
+            imageBuffer: pixelBuffer,
+            formatDescriptionOut: &formatDescription)
 
         guard let formatDescription else {
             return nil
@@ -70,14 +70,15 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
         var timingInfo = CMSampleTimingInfo.invalid
         var sampleBuffer: CMSampleBuffer?
 
-        CMSampleBufferCreateForImageBuffer(allocator: kCFAllocatorDefault,
-                                           imageBuffer: pixelBuffer,
-                                           dataReady: true,
-                                           makeDataReadyCallback: nil,
-                                           refcon: nil,
-                                           formatDescription: formatDescription,
-                                           sampleTiming: &timingInfo,
-                                           sampleBufferOut: &sampleBuffer)
+        CMSampleBufferCreateForImageBuffer(
+            allocator: kCFAllocatorDefault,
+            imageBuffer: pixelBuffer,
+            dataReady: true,
+            makeDataReadyCallback: nil,
+            refcon: nil,
+            formatDescription: formatDescription,
+            sampleTiming: &timingInfo,
+            sampleBufferOut: &sampleBuffer)
 
         storedSampleBuffer = sampleBuffer
 
@@ -101,11 +102,15 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
         let width = image.width
         let height = image.height
 
-        let attributes = [kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
-                          kCVPixelBufferMetalCompatibilityKey as String: true] as CFDictionary
+        let attributes =
+            [
+                kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
+                kCVPixelBufferMetalCompatibilityKey as String: true,
+            ] as CFDictionary
 
         var pixelBuffer: CVPixelBuffer?
-        let result = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, attributes, &pixelBuffer)
+        let result = CVPixelBufferCreate(
+            kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, attributes, &pixelBuffer)
 
         guard result == kCVReturnSuccess, let pixelBuffer else {
             return nil
@@ -116,13 +121,16 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
 
         let bitmapInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
 
-        guard let context = CGContext(data: CVPixelBufferGetBaseAddress(pixelBuffer),
-                                      width: width,
-                                      height: height,
-                                      bitsPerComponent: 8,
-                                      bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
-                                      space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: bitmapInfo) else {
+        guard
+            let context = CGContext(
+                data: CVPixelBufferGetBaseAddress(pixelBuffer),
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: bitmapInfo)
+        else {
             return nil
         }
 

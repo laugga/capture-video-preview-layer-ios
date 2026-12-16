@@ -1,29 +1,25 @@
-/*
-
- LMCaptureVideoPreviewLayerInternal.swift
- CaptureVideoPreviewLayer
-
- Copyright (c) 2016 Luis Laugga.
- Some rights reserved, all wrongs deserved.
-
- Permission is hereby granted, free of charge, to any person obtaining a copy of
- this software and associated documentation files (the "Software"), to deal in
- the Software without restriction, including without limitation the rights to
- use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
- the Software, and to permit persons to whom the Software is furnished to do so,
- subject to the following conditions:
-
- The above copyright notice and this permission notice shall be included in all
- copies or substantial portions of the Software.
-
- THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
- IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
- FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
- COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
- IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
- CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
-*/
+// LMCaptureVideoPreviewLayerInternal.swift
+// CaptureVideoPreviewLayer
+//
+// Copyright (c) 2016 Luis Laugga.
+// Some rights reserved, all wrongs deserved.
+//
+// Permission is hereby granted, free of charge, to any person obtaining a copy of
+// this software and associated documentation files (the "Software"), to deal in
+// the Software without restriction, including without limitation the rights to
+// use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+// the Software, and to permit persons to whom the Software is furnished to do so,
+// subject to the following conditions:
+//
+// The above copyright notice and this permission notice shall be included in all
+// copies or substantial portions of the Software.
+//
+// THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+// IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+// FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+// COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+// IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+// CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
 import AVFoundation
 
@@ -32,11 +28,13 @@ import AVFoundation
 /// The delegate is always called on the main queue.
 public protocol LMCaptureVideoPreviewLayerInternalDelegate: AnyObject {
 
-    func captureVideoPreviewLayerInternal(_ internalPipeline: LMCaptureVideoPreviewLayerInternal,
-                                          sessionDidStopRunning session: AVCaptureSession?)
+    func captureVideoPreviewLayerInternal(
+        _ internalPipeline: LMCaptureVideoPreviewLayerInternal,
+        sessionDidStopRunning session: AVCaptureSession?)
 
-    func captureVideoPreviewLayerInternal(_ internalPipeline: LMCaptureVideoPreviewLayerInternal,
-                                          sessionDidStartRunning session: AVCaptureSession?)
+    func captureVideoPreviewLayerInternal(
+        _ internalPipeline: LMCaptureVideoPreviewLayerInternal,
+        sessionDidStartRunning session: AVCaptureSession?)
 }
 
 /// The capture side of the preview layer.
@@ -92,8 +90,9 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
         // make sure that producers do not get starved of CPU time by their consumers.
         // We start with VideoDataOutput frames on a high priority queue, and
         // downstream consumers use default priority queues.
-        DispatchQueue(label: "com.laugga.LMCaptureVideoPreviewLayerInternal.videoDataOutputSampleBufferDelegateQueue",
-                      qos: .userInitiated)
+        DispatchQueue(
+            label: "com.laugga.LMCaptureVideoPreviewLayerInternal.videoDataOutputSampleBufferDelegateQueue",
+            qos: .userInitiated)
     }()
 
     // Circular array used to keep the sample buffers
@@ -142,15 +141,18 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
         }
 
         // Observe for specific notifications related with the session
-        for name in [AVCaptureSession.wasInterruptedNotification,
-                     AVCaptureSession.runtimeErrorNotification,
-                     AVCaptureSession.didStopRunningNotification,
-                     AVCaptureSession.didStartRunningNotification,
-                     AVCaptureSession.interruptionEndedNotification] {
-            NotificationCenter.default.addObserver(self,
-                                                   selector: #selector(sessionDidPostNotification(_:)),
-                                                   name: name,
-                                                   object: session)
+        for name in [
+            AVCaptureSession.wasInterruptedNotification,
+            AVCaptureSession.runtimeErrorNotification,
+            AVCaptureSession.didStopRunningNotification,
+            AVCaptureSession.didStartRunningNotification,
+            AVCaptureSession.interruptionEndedNotification,
+        ] {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(sessionDidPostNotification(_:)),
+                name: name,
+                object: session)
         }
     }
 
@@ -188,8 +190,8 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
 
         switch notification.name {
         case AVCaptureSession.wasInterruptedNotification,
-             AVCaptureSession.runtimeErrorNotification,
-             AVCaptureSession.didStopRunningNotification:
+            AVCaptureSession.runtimeErrorNotification,
+            AVCaptureSession.didStopRunningNotification:
             delegate?.captureVideoPreviewLayerInternal(self, sessionDidStopRunning: session)
         default:
             delegate?.captureVideoPreviewLayerInternal(self, sessionDidStartRunning: session)
@@ -250,16 +252,19 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
 
 extension LMCaptureVideoPreviewLayerInternal: AVCaptureVideoDataOutputSampleBufferDelegate {
 
-    public func captureOutput(_ output: AVCaptureOutput,
-                              didOutput sampleBuffer: CMSampleBuffer,
-                              from connection: AVCaptureConnection) {
+    public func captureOutput(
+        _ output: AVCaptureOutput,
+        didOutput sampleBuffer: CMSampleBuffer,
+        from connection: AVCaptureConnection
+    ) {
 
         // Add the sample buffer to the circular array
         add(sampleBuffer)
 
         // Was the AVCaptureVideoDataOutput hijacked?
         guard let hijackedSampleBufferDelegate,
-              let hijackedSampleBufferDelegateQueue else {
+            let hijackedSampleBufferDelegateQueue
+        else {
             return
         }
 
