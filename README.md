@@ -61,7 +61,7 @@ The layer is a `CAMetalLayer` subclass, so its `frame` has to be kept in sync wi
 
 The example is a single view application with a AVCaptureSession and a AVCaptureDeviceInput (back camera).
 
-![Blur in out example](Docs/figures/blur-in-out-example.gif)
+![Blur in out example](docs/figures/blur-in-out-example.gif)
 
 __Interactions:__
 
@@ -79,7 +79,7 @@ Open `Example/CaptureVideoPreviewLayerExample.xcodeproj` and run the `Example` s
 | `Sources/CaptureVideoPreviewLayerShaderTypes` | The structures shared between Swift and the shading language |
 | `Tests/CaptureVideoPreviewLayerTests` | Rendering tests, comparing against reference images |
 | `Example` | The example application |
-| `Docs/matlab` | The script that generates the gaussian kernel tables |
+| `docs/matlab` | The script that generates the gaussian kernel tables |
 
 The rendering tests compare against reference images captured at a 2x scale, so they are skipped unless they run on a device with a 2x screen, such as the iPhone SE:
 
@@ -119,7 +119,7 @@ __Gaussian Blur Implementation__
 3. Downsampling
 4. Dynamic texture lookup
 
-The kernels are not computed at runtime. `Docs/matlab/LMCaptureVideoPreviewLayer.m` generates eleven kernels, one per blur step between 0 and 1, and the weights and offsets are kept in `LMCaptureVideoPreviewLayerGaussianFilterKernel.swift`. Animating the blur walks through them.
+The kernels are not computed at runtime. `docs/matlab/LMCaptureVideoPreviewLayer.m` generates eleven kernels, one per blur step between 0 and 1, and the weights and offsets are kept in `LMCaptureVideoPreviewLayerGaussianFilterKernel.swift`. Animating the blur walks through them.
 
 ## References
 

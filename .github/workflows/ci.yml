@@ -1,19 +1,10 @@
-# The library's test gate.
-#
-# This gates the *package* — the root Makefile's `build` and `test`, on the
-# scheme SwiftPM generates for it. The Example app is not built here.
-#
-# Why macOS and not ubuntu, which would be cheaper: the package needs UIKit,
-# AVFoundation and Metal, so it does not build on Linux at all.
-
+# From laugga/ops-templates: change it there.
 name: CI
 
 on:
   pull_request:
     branches: [main, dev]
 
-# A new push supersedes the run in flight, so nothing waits for a result
-# nobody will read.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -27,34 +18,39 @@ jobs:
     runs-on: macos-latest
     timeout-minutes: 30
 
+    env:
+      DEPENDENCIES_TOKEN: ${{ secrets.DEPENDENCIES_TOKEN }}
+
     steps:
       - uses: actions/checkout@v5
+        with:
+          # Without origin/dev the baselines check has nothing to compare with, and passes.
+          fetch-depth: 0
 
-      # Printed before the build so a first failure says which Xcode and which
-      # simulators the runner had, rather than only that xcodebuild exited 1.
+      - name: Credentials for private Laugga dependencies
+        if: env.DEPENDENCIES_TOKEN != ''
+        run: |
+          git config --global \
+            url."https://x-access-token:${DEPENDENCIES_TOKEN}@github.com/laugga/".insteadOf \
+            "https://github.com/laugga/"
+
+      - name: SwiftLint
+        run: command -v swiftlint >/dev/null || brew install swiftlint
+
       - name: Environment
         run: |
           xcodebuild -version
+          swiftlint version
           xcrun simctl list devices available | grep -E 'iPhone' || true
 
-      # The shaders are compiled at build time, and Xcode ships the Metal
-      # toolchain as a separate component. Without it nothing here can build,
-      # so a failed download fails the job.
-      - name: Download the Metal toolchain
-        run: xcodebuild -downloadComponent MetalToolchain
+      - name: make check test
+        run: make check test
 
-      - name: make build
-        run: make build
+      - name: Logs
+        if: failure()
+        run: make logs
 
-      # `make test` picks an iPhone SE, because two of the four tests are
-      # skipped, not failed, unless the screen is 2x. With no runtime named,
-      # simctl uses the newest one that supports the device.
-      - name: Create the iPhone SE simulator if there is none
-        run: |
-          if ! xcrun simctl list devices available | grep -F 'iPhone SE (3rd generation)'; then
-            xcrun simctl create "iPhone SE (3rd generation)" \
-              com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation
-          fi
-
-      - name: make test
-        run: make test
+      # A self-hosted runner would keep this token in its global git config.
+      - name: Remove the credentials
+        if: always()
+        run: git config --global --unset-all url."https://x-access-token:${DEPENDENCIES_TOKEN}@github.com/laugga/".insteadOf || true
