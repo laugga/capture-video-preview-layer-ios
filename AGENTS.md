@@ -1,299 +1,72 @@
 # AGENTS.md
 
-## What this is
+A map of this repository for agents and contributors; the detail is in the
+files it points to.
 
-**`CaptureVideoPreviewLayer`** is a Swift package whose one class,
-`LMCaptureVideoPreviewLayer`, is a preview layer for an `AVCaptureSession`
-with a GPU blur filter — a near-drop-in replacement for AVFoundation's
-`AVCaptureVideoPreviewLayer` that adds one animatable `blur` property in
-`[0,1]`. It is a `CAMetalLayer` subclass; the blur is a separable Gaussian
-written in the Metal Shading Language.
+## Commands
 
-It does not sit in the capture session the way Apple's layer does. It adds an
-`AVCaptureVideoDataOutput` to the session you hand it, and renders each frame
-from `captureOutput(_:didOutput:from:)`. If the session already has an
-`AVCaptureVideoDataOutput`, it hijacks that one and forwards the delegate
-callback on to you.
+`make help` lists every target, and the make guide in
+[laugga/ops-templates](https://github.com/laugga/ops-templates/blob/main/docs/make.md) says what each means. **Run `make check test` before each push**; CI runs
+it on every pull request into `dev` and `main`, as one job, `Build and test`, the check *Require CI* requires. Each step prints one line, and a
+step that fails prints its errors and the path of its log in `build/logs/`.
 
-**Swift, Metal and Swift Package Manager.** The library, the tests and the
-example are Swift. The only non-Swift sources are the `.metal` shaders and the
-one C header whose structures both Swift and the shaders read — see
-[Project layout](#project-layout). There is no CocoaPods, no podspec, no
-Rakefile and no library xcodeproj any more; `Package.swift` is the build.
+## Where it came from
 
-**Nothing depends on this component today.** It is a standalone Lightmate
-component, not a dependency of any repository in the organisation:
-`lightmate-app-ios` uses Apple's own `AVCaptureVideoPreviewLayer`, and no other
-laugga repository references this one. The only release is the `0.1.0` tag,
-the old OpenGL ES CocoaPod, which predates the package entirely. Treat the
-public API as unpublished: no consumer is pinned to it.
+Generated from [laugga/ops-templates](https://github.com/laugga/ops-templates)
+as the kind `library-swift`, with every name an answer from the repository's row.
+`.copier-answers.yml` is Copier's: edit it only through Copier. The template's
+files are never edited here, and one that differs from its kind's is reported
+as a warning: a change every repository of this kind should get is a pull
+request to ops-templates and arrives with `copier update`, and one only this
+repository needs goes in its own files.
 
-It is, in the author's own words in the README, an R&D project.
+## This repository
 
-## Build and test
+`capture-video-preview-layer-ios` is Capture Video Preview Layer, a Swift package with the module
+`CaptureVideoPreviewLayer`, and its Example app, `CaptureVideoPreviewLayerExample`, which a reviewer
+installs to see the library on a device. Every name is the row's
+([ops-templates' names](https://github.com/laugga/ops-templates/blob/main/docs/names.md)), and every bundle identifier is under
+`com.laugga.capture-video-preview-layer`: the Example app's is
+`com.laugga.capture-video-preview-layer-example`.
 
-Run from the repository root:
+**`LMCaptureVideoPreviewLayer`** is a preview layer for an `AVCaptureSession`
+with a Metal blur, a `CAMetalLayer` that stands in for AVFoundation's
+`AVCaptureVideoPreviewLayer`. Nothing depends on it, and its only release,
+`0.1.0`, is the old CocoaPod, so its public API is unpublished.
+**The repository is public**: no secrets, no internal URLs. The design, its
+conventions and its traps are in [`docs/architecture.md`](docs/architecture.md);
+how a frame is blurred is in [`docs/rendering.md`](docs/rendering.md).
 
-```bash
-# Build and run the 4 tests
-xcodebuild test -scheme CaptureVideoPreviewLayer \
-  -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)'
+## Layout
 
-# Build the example app
-xcodebuild build \
-  -project Example/CaptureVideoPreviewLayerExample.xcodeproj \
-  -scheme Example \
-  -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)'
-```
-
-The `Makefile`s wrap the same commands: `make build`, `make test` and `clean`
-at the root are the package's; `make -C Example build` and `make -C Example
-archive` are the Example app's. `make -C Example test` runs nothing: the
-Example has no tests of its own, so it prints that the package's run at the
-root with `make test`, and exits 0.
-
-If the simulator name is ambiguous because it is installed for more than one
-runtime, use `id=<udid>` from `xcrun simctl list devices available` instead of
-`name=`.
-
-**CI gates the merge.** `.github/workflows/ci.yml` runs one job, `Build and
-test`, on `macos-latest`, for every pull request into `main` or `dev`. It does
-not run on pushes or tags. The job downloads the Metal toolchain, and fails if
-it can't, then runs `make build`. It then creates an iPhone SE (3rd generation)
-simulator if the runner has none, and runs `make test`. It does not build the
-Example, so build that yourself: a broken one only shows up in `make deploy`.
-A green check doesn't show that all four tests ran, so look for 0 skipped in
-the log.
-
-**`swift build` and `swift test` do not work.** The package is iOS-only and
-needs UIKit, AVFoundation and a Metal device, so it has to go through
-`xcodebuild` with an iOS Simulator destination.
-
-**Use a 2x simulator, such as the iPhone SE.** Two of the four tests compare
-the rendered blur against reference PNGs captured at a 2x scale, and they
-`XCTSkipUnless(UIScreen.main.nativeScale == 2)`. On an iPhone 15 or 17 (3x)
-they are *skipped*, not failed, so a green run there tests almost nothing. All
-four pass on an iPhone SE. If `make test` prints `Testing on: platform=iOS
-Simulator,id=` and fails, the machine has no iPhone SE simulator: create one
-with `xcrun simctl create "iPhone SE (3rd generation)"
-com.apple.CoreSimulator.SimDeviceType.iPhone-SE-3rd-generation`, or pass a 2x
-iPad's udid as `TEST_DEVICE` — all four pass on an iPad (A16) too.
-
-**The Metal toolchain can be missing.** Recent Xcode versions ship it as a
-separate component, and without it the `.metal` sources do not compile. CI
-downloads it with `xcodebuild -downloadComponent MetalToolchain`; do the same
-locally if the build fails on the shaders.
-
-**There is no lint step.** No SwiftLint, no swift-format.
-
-## Run the example app
-
-`Example/CaptureVideoPreviewLayerExample.xcodeproj` is the example app, laid
-out after the *UI Component Repository Example App Pattern* note in Notion,
-the same shape as `HorizontalPicker`'s. It is the only place the layer is
-exercised on screen. The project references the package at the repository root
-as a local package (`..`), so there is nothing to install; open it and run the
-shared `Example` scheme.
-
-- **Naming** — the app is `CaptureVideoPreviewLayerExample` in every name but
-  one: its display name is *CaptureVideoPreviewLayer*. That is ops
-  `CONVENTIONS.md` → *Names* → *A library's Example app*, where the reasoning
-  is, and this repository follows it with no exception:
-  - **Target, product and module** — `CaptureVideoPreviewLayerExample`. The
-    target's `name` and `productName` say so, and the product and the module
-    follow through `PRODUCT_NAME = $(TARGET_NAME)`, with no
-    `PRODUCT_MODULE_NAME`, so `import CaptureVideoPreviewLayer` still means the
-    package. The build is `CaptureVideoPreviewLayerExample.app`, and `deploy`
-    uploads `CaptureVideoPreviewLayerExample.ipa`.
-  - **Project and source directory** —
-    `Example/CaptureVideoPreviewLayerExample.xcodeproj` and
-    `Example/CaptureVideoPreviewLayerExample/`.
-  - **Scheme** — `Example`, the one name that is the same in every library. No
-    target, product or module is called that.
-  - **Display name** — `INFOPLIST_KEY_CFBundleDisplayName =
-    CaptureVideoPreviewLayer`, set by hand in both configurations. It is what
-    the home screen shows and what the Firebase app is nicknamed (ops
-    `CONVENTIONS.md` → *Firebase app nickname*), so drop it and the app is
-    called *CaptureVideoPreviewLayerExample* on a phone, and would be
-    registered as that.
-  - **Bundle identifier** — `com.laugga.capture-video-preview-layer-example`
-    (`CONVENTIONS.md` → *Names* → *Bundle identifier*), which the Firebase app
-    is registered for.
-- **Layout** — `Example/CaptureVideoPreviewLayerExample/` is a synchronized
-  folder, so a file added under it is in the target with no project edit.
-  `App/` is the app and scene delegates; `Catalog/` is the index the app opens
-  on and nothing else; `Scenarios/<Section>/` holds one view controller per
-  scenario, each with a `#Preview`; `Resources/` holds the asset catalog and
-  the launch storyboard. The Info.plist is generated from `INFOPLIST_KEY_*`
-  build settings.
-- **Scenarios** — one so far, `Basics → Default`: a capture session, the back
-  camera, press to blur in, drag up to ease it off, release to blur out, and a
-  button to pause the session. Add a scenario by writing its view controller
-  and listing it in `Catalog/Catalog.swift`; do not add a section with nothing
-  in it.
-
-Each visit to a scenario creates a new preview layer, and the `CADisplayLink`
-gotcha below means none of them is freed, so opening a scenario repeatedly in
-one run leaks.
-
-The Simulator has no camera. Under `#if targetEnvironment(simulator)` the
-example swaps in `MockCaptureVideoPreviewLayerInternal`, which feeds the layer a
-generated colour grid, so the on-screen path can still be checked there. The
-real camera path only runs on a device.
-
-## Try it
-
-The Example app has a root `deploy`, so opening a pull request or pushing to
-one builds, archives and uploads it to Firebase App Distribution — the same
-contract every UI-surface repository follows (`CONVENTIONS.md` → *UI surfaces
-only*).
-
-```bash
-make deploy   # delegates to $(MAKE) -C Example deploy
-```
-
-- **Configuration** — `Example/Makefile` names the destination directly as
-  `FIREBASE_PROJECT`/`FIREBASE_APP`/`FIREBASE_GROUPS`: project
-  `lightmate-development-390f6` ("Lightmate Development"), app
-  `com.laugga.capture-video-preview-layer-example`
-  (`1:480717957783:ios:332799481e2ba7648f97d2`), nicknamed
-  *CaptureVideoPreviewLayer*, what the build calls itself — see *Naming*
-  above. The Example app links no Firebase SDK, so there is no
-  `GoogleService-Info.plist` to read these from instead.
-- **Build and signing** — Debug configuration, automatic signing, team
-  `JJC3QT2D2L`. `Example/Support/ExportOptions.plist` exports with
-  `method = debugging`, so only devices registered in that Apple team can
-  install the build.
-- **Version** — `Example/Scripts/Version/version.sh`, vendored unchanged from
-  `laugga/ops`'s `share/version/` (`CONVENTIONS.md` → *Versioning*).
-  `make -C Example deploy` refuses a dirty tree or unpushed commits before
-  archiving.
-- **Goes to** — Firebase App Distribution, group `internal`. The group and
-  the machine's Firebase CLI login are host setup; `deploy` never creates
-  either.
-- **One-time setup** — the machine running `deploy` must be signed in to
-  Apple team `JJC3QT2D2L` in Xcode, and to the Firebase CLI
-  (`firebase login`). A new tester's device is registered in that Apple team
-  by hand before it can install a build. On the ops host there is no
-  `firebase login`: the CLI signs in with the `laugga-ops` service account's
-  key instead.
-- **Billed to** — `lightmate-development-390f6`, the project it uploads to,
-  whichever credential the `firebase` CLI has. `Example/Makefile` runs
-  `firebase appdistribution:distribute` with `GOOGLE_CLOUD_QUOTA_PROJECT` set
-  to `$(FIREBASE_PROJECT)`, which firebase-tools sends as
-  `x-goog-user-project`. Without that, Google bills a service account's call
-  to the project the account belongs to, and the ops host's uploads got
-  `403, Firebase App Distribution API has not been used in project
-  656901280286` — `laugga-development`, `laugga-ops`'s own project, not the
-  project uploaded to (LM-697). Don't enable the API there to fix that 403;
-  check that the quota project reaches the CLI. A Deploy workflow, should this
-  repository add one, uploads without it: `github-deploy` belongs to the app's
-  project already, and holds only App Distribution's role, which lacks the
-  `serviceusage.services.use` the quota project needs.
-- **What it prints** — a tester install link, which goes in this section of
-  the pull request description, replaced wholesale on the next build rather
-  than appended.
-
-## Project layout
-
-| Path | What's there |
+| Path | What it is |
 |---|---|
-| `Package.swift` | The build. Two targets and a test target, iOS 17.0. |
-| `Makefile` | The package's `build`, `test` and `clean`, wrapping `xcodebuild` (CONVENTIONS.md → Swift library). `deploy` is the only one of the Example's targets exposed here, and it delegates to `Example/Makefile`. |
-| `Sources/CaptureVideoPreviewLayer/` | The library. `LMCaptureVideoPreviewLayer.swift` is the layer and the render pipeline; `…Internal.swift` owns the capture session and the sample buffer; `…Utilities.swift` has `TextureInstance`, metallib loading and pipeline state creation; `…Shaders.swift` holds the shader function names; `…GaussianFilterKernel.swift` the kernel tables. |
-| `Sources/CaptureVideoPreviewLayer/LMCaptureVideoPreviewLayerShaders.metal` | The shaders, compiled at build time into the target's default metallib. |
-| `Sources/CaptureVideoPreviewLayerShaderTypes/` | A C target whose only job is `include/LMCaptureVideoPreviewLayerStructures.h`: the buffer indices, `VertexData_t` and `FilterUniforms_t`, read by both Swift and the `.metal` file. The `.c` file is empty on purpose — SwiftPM will not build a target without a compilation unit. |
-| `Tests/CaptureVideoPreviewLayerTests/` | The 4 tests, the `UIImage` comparison helper, a mock pipeline and `Samples.xcassets` with the source and reference images. |
-| `Example/CaptureVideoPreviewLayerExample.xcodeproj`, `Example/CaptureVideoPreviewLayerExample/` | The example app, with its shared `Example` scheme, and its `App/`, `Catalog/`, `Scenarios/` and `Resources/`. `Example/Makefile` owns its `build`, `test`, `archive` and `deploy`; `Example/Scripts/Version/` is vendored unchanged from `ops`'s `share/version/`; `Example/Support/ExportOptions.plist` configures the archive export. |
-| `Docs/` | `features.md`, `figures/` (the README's GIF) and `matlab/` — the MATLAB script that generates the filter kernels, plus its plots. |
-| `CHANGELOG.md` | Human-written; the Metal, Swift and SPM changes sit under `Unreleased`. |
+| `Package.swift` | The package: iOS 17 minimum, two targets and a test target |
+| `Sources/CaptureVideoPreviewLayer/`, `Tests/CaptureVideoPreviewLayerTests/` | The library, with its `.metal` shaders, and its tests, which run at the root: the Example scheme has no testables |
+| `Sources/CaptureVideoPreviewLayerShaderTypes/` | The C header both Swift and the shaders read; a layout they share goes there, never in a Swift copy |
+| `Example/` | The Example app, its scheme `Example` in every library, named per [ops-templates' names](https://github.com/laugga/ops-templates/blob/main/docs/names.md), *A library's Example app*; it has its own `Makefile`, and the root's `deploy-preview` delegates to it. Its _Write Version_ build phase alone sets its version |
+| `Example/CaptureVideoPreviewLayerExample/App/`, `Example/CaptureVideoPreviewLayerExample/Catalog/`, `Example/CaptureVideoPreviewLayerExample/Scenarios/` | The Example app's code; the catalog is what a reviewer can inspect, and each scenario file is one state worth reviewing; a file added there is picked up |
+| `Example/CaptureVideoPreviewLayerExample/Resources/`, `Example/Support/` | What the Example app ships: `Assets.xcassets`, and `PrivacyInfo.xcprivacy`, which declares each required-reason API the Example app and `CaptureVideoPreviewLayer` use. Then what only its build reads: `CaptureVideoPreviewLayerExample-Info.plist`, its Info.plist, which the build never generates; `Team.xcconfig`, the Apple team; and the export options |
+| `docs/` | [The design and its traps](docs/architecture.md), [the render pipeline](docs/rendering.md), [the try-it build](docs/deployment.md); `docs/matlab/`, the script that generates the kernel tables; `docs/figures/`, the README's GIF |
+| `CHANGELOG.md` | Written by hand: a change a user of the package would notice gets a line under `Unreleased` |
+| `make/`, `scripts/` | The targets, and the scripts they run, from ops-templates: never edit; `Makefile` includes `make/` and adds this repository's own targets |
+| `CLAUDE.md` | The one line that loads this file into every Claude Code session; from ops-templates: never edit |
+| `.swiftlint.yml` | The lint configuration; a rule of this repository's own goes under `custom_rules`, with a message that says what it holds and why |
+| `.swiftlint-baseline.json` | The findings the library came with, in `LMCaptureVideoPreviewLayer.swift`, `…Utilities.swift` and the Example's scenario, written by `make lint-baseline-update`; it only shrinks. A length finding is frozen by its exact count, so one line more or less there fails `make lint` again: split it, or write the baseline again |
+| `.coverage-floor` | The line coverage `make test` holds; `make coverage-floor-update` raises it |
+| `.github/workflows/` | `ci.yml`, the gate |
 
-## Conventions
+## The gate, and the try-it build
 
-Branch names, pull request titles and bodies, and how a pull request references
-its task are the same in every Laugga Practice repository and are documented in
-[`laugga/ops`](https://github.com/laugga/ops). What is specific here:
+**The gate is a Mac, as `Sources/` may import an Apple SDK**: `ci.yml`, with
+`make build` and `make test` running `xcodebuild` on an iOS Simulator. It covers
+the package, not the Example app. `xcodebuild` takes the package's scheme,
+`CaptureVideoPreviewLayer`; a package with more than one product has another, which
+`xcodebuild -list` prints and `SCHEME` in the `Makefile`, above its `include`, sets.
+Build the Example yourself when you change the library: `make -C Example build`.
+The shaders need Xcode's Metal toolchain, a separate component:
+`xcodebuild -downloadComponent MetalToolchain` when the build fails on them.
 
-- **The default and integration branch is `dev`.** Pull requests go into it,
-  unless the task names a `release/X.Y.Z` line in its `Base branch`, and
-  release tags are cut on it. `main` moves only by the pull request that
-  follows a final tag, and no work targets it — ops `CONVENTIONS.md` →
-  *Branches*.
-- **Every type carries the `LM` prefix; the repository and the module do
-  not.** The repository is `capture-video-preview-layer-ios` and the package,
-  product and module are `CaptureVideoPreviewLayer`, both as the Components row
-  names them (`CONVENTIONS.md` → *Names*); the class is
-  `LMCaptureVideoPreviewLayer`, and the mismatch is deliberate. Keep public
-  types on `LM`; do not rename them toward the module name. Files are named
-  after the type they hold, so they keep `LM` too. (The repository was
-  `VisualEffectCaptureVideoPreviewLayer` and the module
-  `LMCaptureVideoPreviewLayer` until `LM-641`; the types were renamed from the
-  original `LAU` prefix before that. No consumer was pinned to either name.)
-- **Every file under `Sources/` opens with the MIT-style license header block**
-  carrying the file name and the module, `CaptureVideoPreviewLayer`. Copy it
-  into new files.
-- **Document with `///`**, and keep the public surface small. What is public is
-  what is implemented: `init(session:)`, `session`, `blur`,
-  `setBlur(_:animated:)` and `videoGravity`. Do not add stubs that only mirror
-  `AVCaptureVideoPreviewLayer`'s interface.
-- **Log through the module's `log`** (`os.Logger`, in `…Utilities.swift`), not
-  `print`.
-- **Anything both Swift and the shaders read goes in
-  `LMCaptureVideoPreviewLayerStructures.h`**, and must be valid in both C and
-  the Metal Shading Language. Do not duplicate a layout as a Swift struct: the
-  shared header is what guarantees the two sides agree.
-
-## Gotchas
-
-- **The metallib is looked up in `Bundle.module`, then `Bundle.main`.** SwiftPM
-  compiles the `.metal` file into the resource bundle it generates for the
-  target. If the layer draws nothing, check the log for `Could not load the
-  default metallib` before suspecting the rendering code.
-
-- **The offscreen quads flip the texture coordinates vertically, on purpose.**
-  Metal draws a texture's first row at the top of the viewport, so the flip is
-  what keeps every offscreen pass an exact copy of its source. And
-  `render(in:)` flips the context, because `getBytes` returns rows top-down.
-  Removing either "fix" turns the image upside down on alternate passes or in
-  snapshots.
-
-- **Round offscreen texture sizes to whole pixels, and clear them.** A
-  fractional size left the last pixel column unrasterized, and clamp-to-edge
-  sampling smeared that uninitialised memory into the blur. It showed up as two
-  renders of the same frame differing by about 2%.
-
-- **The blur implementation is selected by two flags at the top of
-  `LMCaptureVideoPreviewLayer.swift`.** `filterBoundsEnabled = false` and
-  `filterBilinearTextureSamplingEnabled = true` choose which of three fragment
-  functions the blur pipeline uses. At these settings the other two are
-  unreachable. Behaviour you cannot reproduce may be behind a flag that is off.
-
-- **The kernel tables are generated.** `…GaussianFilterKernel.swift` holds the
-  output of `docs/matlab/LMCaptureVideoPreviewLayer.m`. Regenerate rather than
-  hand-edit, and keep `kFilterKernelMaxSamples` and `kFilterKernelMaxWeights` in
-  the shared header large enough for them.
-
-- **The tests reach into internal API.** They inject
-  `MockLMCaptureVideoPreviewLayerInternal` through the public `internal`
-  property and call `drawPixelBuffer()` through `@testable import`. Changing
-  either breaks the tests although neither is API anyone was meant to use. The
-  example has its own, similar stand-in in
-  `MockCaptureVideoPreviewLayerInternal.swift`; update both.
-
-- **The `CADisplayLink` retains its target**, so a layer never deallocates and
-  its textures leak if preview layers are created repeatedly. Known, not yet
-  fixed.
-
-- **`Docs/matlab/LMCaptureVideoPreviewLayer` is a Photoshop file with no
-  extension**, sitting next to the `.m` script of the same name. Not a
-  directory, not MATLAB. Leave it alone.
-
-## Definition of done
-
-Before opening a pull request, confirm:
-
-- [ ] `xcodebuild test -scheme CaptureVideoPreviewLayer -destination 'platform=iOS Simulator,name=iPhone SE (3rd generation)'` runs 4 tests with 0 failures and 0 skipped
-- [ ] The example builds with the command above, or `make -C Example build`
-- [ ] If a structure shared with the shaders changed, it changed in `LMCaptureVideoPreviewLayerStructures.h`, not in a Swift copy
-- [ ] `CHANGELOG.md` has an `Unreleased` line if a user of the package would notice the change
-- [ ] `make deploy` ran and the pull request description's `## Try it` section carries the fresh install link
+**`make deploy-preview` uploads the Example app** for a pull request's
+`## Try it`: what it builds, where it goes and what the machine needs are in
+[`docs/deployment.md`](docs/deployment.md).
