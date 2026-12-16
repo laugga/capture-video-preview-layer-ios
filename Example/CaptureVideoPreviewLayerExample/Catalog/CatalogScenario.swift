@@ -20,9 +20,11 @@ struct CatalogScenario {
 
     let makeViewController: () -> UIViewController
 
-    init(title: String,
-         description: String? = nil,
-         makeViewController: @escaping () -> UIViewController) {
+    init(
+        title: String,
+        description: String? = nil,
+        makeViewController: @escaping () -> UIViewController
+    ) {
         self.title = title
         self.description = description
         self.makeViewController = makeViewController

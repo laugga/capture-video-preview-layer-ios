@@ -82,7 +82,7 @@ final class CatalogViewController: UITableViewController {
 }
 
 #if DEBUG
-#Preview("Catalog") {
-    UINavigationController(rootViewController: CatalogViewController())
-}
+    #Preview("Catalog") {
+        UINavigationController(rootViewController: CatalogViewController())
+    }
 #endif

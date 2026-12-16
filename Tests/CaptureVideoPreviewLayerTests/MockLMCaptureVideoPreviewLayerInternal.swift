@@ -40,7 +40,7 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
 
     override var session: AVCaptureSession? {
         get { nil }
-        set { /* Ignoring the session */ }
+        set { /* Ignoring the session */  }
     }
 
     override var sampleBuffer: CMSampleBuffer? {
@@ -52,16 +52,18 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
         }
 
         guard let image = sampleBufferImage?.cgImage,
-              let pixelBuffer = Self.pixelBuffer(from: image) else {
+            let pixelBuffer = Self.pixelBuffer(from: image)
+        else {
             return nil
         }
 
         self.pixelBuffer = pixelBuffer
 
         var formatDescription: CMVideoFormatDescription?
-        CMVideoFormatDescriptionCreateForImageBuffer(allocator: kCFAllocatorDefault,
-                                                     imageBuffer: pixelBuffer,
-                                                     formatDescriptionOut: &formatDescription)
+        CMVideoFormatDescriptionCreateForImageBuffer(
+            allocator: kCFAllocatorDefault,
+            imageBuffer: pixelBuffer,
+            formatDescriptionOut: &formatDescription)
 
         guard let formatDescription else {
             return nil
@@ -70,14 +72,15 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
         var timingInfo = CMSampleTimingInfo.invalid
         var sampleBuffer: CMSampleBuffer?
 
-        CMSampleBufferCreateForImageBuffer(allocator: kCFAllocatorDefault,
-                                           imageBuffer: pixelBuffer,
-                                           dataReady: true,
-                                           makeDataReadyCallback: nil,
-                                           refcon: nil,
-                                           formatDescription: formatDescription,
-                                           sampleTiming: &timingInfo,
-                                           sampleBufferOut: &sampleBuffer)
+        CMSampleBufferCreateForImageBuffer(
+            allocator: kCFAllocatorDefault,
+            imageBuffer: pixelBuffer,
+            dataReady: true,
+            makeDataReadyCallback: nil,
+            refcon: nil,
+            formatDescription: formatDescription,
+            sampleTiming: &timingInfo,
+            sampleBufferOut: &sampleBuffer)
 
         storedSampleBuffer = sampleBuffer
 
@@ -101,11 +104,15 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
         let width = image.width
         let height = image.height
 
-        let attributes = [kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
-                          kCVPixelBufferMetalCompatibilityKey as String: true] as CFDictionary
+        let attributes =
+            [
+                kCVPixelBufferCGBitmapContextCompatibilityKey as String: true,
+                kCVPixelBufferMetalCompatibilityKey as String: true,
+            ] as CFDictionary
 
         var pixelBuffer: CVPixelBuffer?
-        let result = CVPixelBufferCreate(kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, attributes, &pixelBuffer)
+        let result = CVPixelBufferCreate(
+            kCFAllocatorDefault, width, height, kCVPixelFormatType_32BGRA, attributes, &pixelBuffer)
 
         guard result == kCVReturnSuccess, let pixelBuffer else {
             return nil
@@ -116,13 +123,16 @@ final class MockLMCaptureVideoPreviewLayerInternal: LMCaptureVideoPreviewLayerIn
 
         let bitmapInfo = CGBitmapInfo.byteOrder32Little.rawValue | CGImageAlphaInfo.premultipliedFirst.rawValue
 
-        guard let context = CGContext(data: CVPixelBufferGetBaseAddress(pixelBuffer),
-                                      width: width,
-                                      height: height,
-                                      bitsPerComponent: 8,
-                                      bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
-                                      space: CGColorSpaceCreateDeviceRGB(),
-                                      bitmapInfo: bitmapInfo) else {
+        guard
+            let context = CGContext(
+                data: CVPixelBufferGetBaseAddress(pixelBuffer),
+                width: width,
+                height: height,
+                bitsPerComponent: 8,
+                bytesPerRow: CVPixelBufferGetBytesPerRow(pixelBuffer),
+                space: CGColorSpaceCreateDeviceRGB(),
+                bitmapInfo: bitmapInfo)
+        else {
             return nil
         }
 

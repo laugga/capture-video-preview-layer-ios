@@ -32,11 +32,13 @@ import AVFoundation
 /// The delegate is always called on the main queue.
 public protocol LMCaptureVideoPreviewLayerInternalDelegate: AnyObject {
 
-    func captureVideoPreviewLayerInternal(_ internalPipeline: LMCaptureVideoPreviewLayerInternal,
-                                          sessionDidStopRunning session: AVCaptureSession?)
+    func captureVideoPreviewLayerInternal(
+        _ internalPipeline: LMCaptureVideoPreviewLayerInternal,
+        sessionDidStopRunning session: AVCaptureSession?)
 
-    func captureVideoPreviewLayerInternal(_ internalPipeline: LMCaptureVideoPreviewLayerInternal,
-                                          sessionDidStartRunning session: AVCaptureSession?)
+    func captureVideoPreviewLayerInternal(
+        _ internalPipeline: LMCaptureVideoPreviewLayerInternal,
+        sessionDidStartRunning session: AVCaptureSession?)
 }
 
 /// The capture side of the preview layer.
@@ -92,8 +94,9 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
         // make sure that producers do not get starved of CPU time by their consumers.
         // We start with VideoDataOutput frames on a high priority queue, and
         // downstream consumers use default priority queues.
-        DispatchQueue(label: "com.laugga.LMCaptureVideoPreviewLayerInternal.videoDataOutputSampleBufferDelegateQueue",
-                      qos: .userInitiated)
+        DispatchQueue(
+            label: "com.laugga.LMCaptureVideoPreviewLayerInternal.videoDataOutputSampleBufferDelegateQueue",
+            qos: .userInitiated)
     }()
 
     // Circular array used to keep the sample buffers
@@ -142,15 +145,18 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
         }
 
         // Observe for specific notifications related with the session
-        for name in [AVCaptureSession.wasInterruptedNotification,
-                     AVCaptureSession.runtimeErrorNotification,
-                     AVCaptureSession.didStopRunningNotification,
-                     AVCaptureSession.didStartRunningNotification,
-                     AVCaptureSession.interruptionEndedNotification] {
-            NotificationCenter.default.addObserver(self,
-                                                   selector: #selector(sessionDidPostNotification(_:)),
-                                                   name: name,
-                                                   object: session)
+        for name in [
+            AVCaptureSession.wasInterruptedNotification,
+            AVCaptureSession.runtimeErrorNotification,
+            AVCaptureSession.didStopRunningNotification,
+            AVCaptureSession.didStartRunningNotification,
+            AVCaptureSession.interruptionEndedNotification,
+        ] {
+            NotificationCenter.default.addObserver(
+                self,
+                selector: #selector(sessionDidPostNotification(_:)),
+                name: name,
+                object: session)
         }
     }
 
@@ -188,8 +194,8 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
 
         switch notification.name {
         case AVCaptureSession.wasInterruptedNotification,
-             AVCaptureSession.runtimeErrorNotification,
-             AVCaptureSession.didStopRunningNotification:
+            AVCaptureSession.runtimeErrorNotification,
+            AVCaptureSession.didStopRunningNotification:
             delegate?.captureVideoPreviewLayerInternal(self, sessionDidStopRunning: session)
         default:
             delegate?.captureVideoPreviewLayerInternal(self, sessionDidStartRunning: session)
@@ -250,16 +256,19 @@ open class LMCaptureVideoPreviewLayerInternal: NSObject {
 
 extension LMCaptureVideoPreviewLayerInternal: AVCaptureVideoDataOutputSampleBufferDelegate {
 
-    public func captureOutput(_ output: AVCaptureOutput,
-                              didOutput sampleBuffer: CMSampleBuffer,
-                              from connection: AVCaptureConnection) {
+    public func captureOutput(
+        _ output: AVCaptureOutput,
+        didOutput sampleBuffer: CMSampleBuffer,
+        from connection: AVCaptureConnection
+    ) {
 
         // Add the sample buffer to the circular array
         add(sampleBuffer)
 
         // Was the AVCaptureVideoDataOutput hijacked?
         guard let hijackedSampleBufferDelegate,
-              let hijackedSampleBufferDelegateQueue else {
+            let hijackedSampleBufferDelegateQueue
+        else {
             return
         }
 

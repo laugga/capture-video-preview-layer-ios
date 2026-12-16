@@ -25,7 +25,7 @@ final class LMCaptureVideoPreviewLayerTests: XCTestCase {
         // Create the session video preview layer
         videoPreviewLayer = LMCaptureVideoPreviewLayer(session: nil)
         videoPreviewLayer.backgroundColor = UIColor.black.cgColor
-        videoPreviewLayer.videoGravity = .resizeAspectFill // fill the layer
+        videoPreviewLayer.videoGravity = .resizeAspectFill  // fill the layer
 
         // The reference images were captured at a 2x scale, so the layer renders at 2x
         // whatever the simulator's screen, and every test runs on any of them
