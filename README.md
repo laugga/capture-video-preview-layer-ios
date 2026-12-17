@@ -24,7 +24,10 @@ it teaches.
 
 How a frame is rendered is in [`docs/rendering.md`](docs/rendering.md).
 
-## Using it
+## Getting started
+
+Run `make` to see every command, and `make run` to
+launch the Example app on a simulator.
 
 iOS 17 or later, with a Metal GPU. There is no Swift package release yet: the
 only one, `0.1.0`, is the old CocoaPod. Until there is, depend on `dev`:
@@ -51,11 +54,6 @@ videoPreviewLayer.setBlur(0.0, animated: true)
 Keep the layer's `frame` in sync with the view that hosts it, usually from
 `layoutSubviews()`. It adds an `AVCaptureVideoDataOutput` to the session, or
 takes over the one already there and forwards its delegate callback to you.
-
-## Getting started
-
-Run `make` to see every command, and `make run` to
-launch the Example app on a simulator.
 
 ## Learn more
 
